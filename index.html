@@ -1,0 +1,3298 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NV_Strategy: Новария — Глобальная стратегия</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #090e17;
+      --panel-bg: rgba(15, 23, 36, 0.95);
+      --border-steel: #334155;
+      --accent-gold: #f59e0b;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-dark);
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      height: 100dvh;
+      width: 100vw;
+      user-select: none;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .hoi-panel {
+      background: var(--panel-bg);
+      border: 1px solid #334155;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(10px);
+    }
+    .hoi-border-gold {
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+    .hoi-btn {
+      transition: transform 0.14s ease, filter 0.14s ease, background-color 0.14s ease;
+      cursor: pointer;
+    }
+    .hoi-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.1);
+    }
+    .hoi-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+    .hoi-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 999px;
+    }
+    canvas#mapCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas#mapCanvas:active {
+      cursor: grabbing;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 10px rgba(245, 158, 11, 0.25); }
+      50% { box-shadow: 0 0 22px rgba(245, 158, 11, 0.65); }
+    }
+    .active-focus-glow {
+      animation: pulseGlow 2s infinite;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
+
+  <!-- ==================== СТАРТОВОЕ ОКНО ВЫБОРА СТОРОНЫ И РЕЖИМА ==================== -->
+  <div id="setupModal" class="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-slate-950/95 p-2.5 sm:p-6 overflow-y-auto">
+    <div class="hoi-panel hoi-border-gold rounded-2xl max-w-5xl w-full p-4 sm:p-7 my-2 sm:my-auto">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between border-b border-slate-700/80 pb-4 mb-4 gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-widest bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded">NV_STRATEGY ENGINE v3.0</span>
+            <span id="setupScenarioBadge" class="text-xs text-slate-400 font-mono-num">СЦЕНАРИЙ: НОВАРИЯ • МИР ВО ВСЁМ МИРЕ</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mt-1">
+            NV_Strategy: <span id="setupTitleHighlight" class="text-amber-400">Новария</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Глобальная стратегия: экономика, метрополитен, дипломатия мира и войны, капитуляция, авиация, фокусы и битвы за Европу.</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <!-- Переключатель сценария -->
+          <div class="grid grid-cols-2 sm:flex items-center gap-1.5 bg-slate-900/90 p-1.5 rounded-xl border border-amber-500/40">
+            <button type="button" id="scenNovariaBtn" onclick="setScenario('novaria')" class="hoi-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-bold bg-amber-500 text-slate-950 shadow text-center">
+              🌟 Новария
+            </button>
+            <button type="button" id="scenWw2Btn" onclick="setScenario('ww2')" class="hoi-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800 text-center">
+              ⚔️ Европа: Вторая мировая
+            </button>
+          </div>
+
+          <!-- Переключатель режима игроков -->
+          <div class="grid grid-cols-2 sm:flex items-center gap-1.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-700">
+            <button type="button" id="modeSingleBtn" onclick="setGameMode('single')" class="hoi-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500 text-slate-950 shadow text-center">
+              🤖 Одиночная
+            </button>
+            <button type="button" id="modeHotseatBtn" onclick="setGameMode('hotseat')" class="hoi-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 text-center">
+              👥 Hotseat (2P)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Выбор державы и политического курса -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        <!-- Левая колонка: Выбор стран -->
+        <div class="lg:col-span-7 space-y-3.5">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-bold uppercase tracking-wider text-amber-400">
+                1. Выберите державу <span id="p1LabelBadge" class="text-slate-400 font-normal">(Игрок 1)</span>
+              </label>
+              <span id="hotseatHint" class="hidden text-xs text-sky-400 font-medium">Выберите 2-ю страну ниже для Игрока 2</span>
+            </div>
+            <div id="countryGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- Блок выбора 2-го игрока (показывается только в Hotseat) -->
+          <div id="player2Section" class="hidden bg-slate-900/85 border border-sky-500/40 rounded-xl p-3">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Держава Игрока 2 (Hotseat)</span>
+              <span id="p2SelectedName" class="text-xs font-bold text-white">Россия</span>
+            </div>
+            <div id="countryGridP2" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Правая колонка: Идеология и сводка выбранной страны -->
+        <div class="lg:col-span-5 flex flex-col justify-between bg-slate-900/75 border border-slate-700/80 rounded-xl p-3.5 sm:p-4 space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-amber-400 mb-2">
+              2. Политический курс / Идеология
+            </label>
+            <div id="ideologyGrid" class="grid grid-cols-1 gap-2"></div>
+          </div>
+
+          <div id="selectedCountrySummary" class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-xs space-y-2"></div>
+
+          <button type="button" onclick="startGame()" class="hoi-btn w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 text-slate-950 font-extrabold text-sm sm:text-base uppercase tracking-wider shadow-lg shadow-amber-500/25">
+            ⚔️ Начать кампанию
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ВЕРХНЯЯ ПАНЕЛЬ РЕСУРСОВ (HUD) ==================== -->
+  <header class="hoi-panel z-20 px-2.5 sm:px-3 py-2 border-b border-slate-700/90 flex flex-wrap items-center justify-between gap-2 shrink-0">
+    <!-- Фракция и идеология -->
+    <div class="flex items-center gap-2">
+      <div id="hudFlag" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center font-extrabold text-xs sm:text-sm border border-white/20 shadow-inner shrink-0">
+        НВ
+      </div>
+      <div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span id="hudCountryName" class="font-bold text-xs sm:text-base text-white leading-tight">Новария</span>
+          <span id="hudTurnOwnerBadge" class="px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">Новария</span>
+        </div>
+        <div class="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-slate-400">
+          <span id="hudIdeologyName" class="text-amber-400 font-medium">Технократия</span>
+          <span>•</span>
+          <span id="hudCitiesCount">Городов: 4</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ресурсы -->
+    <div class="flex flex-wrap items-center gap-1 sm:gap-2 text-[11px] sm:text-xs">
+      <div class="bg-slate-900/90 border border-slate-700/80 rounded-lg px-2 py-1 flex items-center gap-1" title="Казна и чистый доход за ход">
+        <span>💰</span>
+        <span id="hudMoney" class="font-mono-num font-bold text-emerald-300">$1350</span>
+        <span id="hudMoneyIncome" class="font-mono-num text-[10px] text-emerald-400">(+$140)</span>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-700/80 rounded-lg px-2 py-1 flex items-center gap-1" title="Гражданские / Военные заводы">
+        <span>🏭</span>
+        <span id="hudFactories" class="font-mono-num font-bold text-amber-300">7 гр / 6 воен</span>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-700/80 rounded-lg px-2 py-1 flex items-center gap-1" title="Людские ресурсы">
+        <span>👥</span>
+        <span id="hudManpower" class="font-mono-num font-bold text-sky-300">48.0K</span>
+      </div>
+
+      <div class="hidden md:flex bg-slate-900/90 border border-slate-700/80 rounded-lg px-2 py-1 items-center gap-1" title="Стабильность государства">
+        <span>⚖️</span>
+        <span id="hudStability" class="font-mono-num font-bold text-purple-300">80%</span>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-700/80 rounded-lg px-2 py-1 flex items-center gap-1" title="Политическая власть">
+        <span>🏛️</span>
+        <span id="hudPolPower" class="font-mono-num font-bold text-rose-300">65</span>
+      </div>
+    </div>
+
+    <!-- Управление дипломатией, капитуляцией, фокусами и ходами -->
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <button type="button" onclick="toggleDiploModal()" class="hoi-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-rose-500/40 text-rose-200 text-xs font-bold flex items-center gap-1">
+        <span>🕊️/⚔️ Дипломатия</span>
+        <span id="hudWarsCountTag" class="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-bold">Мир</span>
+      </button>
+
+      <button type="button" id="hudCapitulateBtn" onclick="capitulatePlayer()" class="hoi-btn px-2.5 py-1.5 rounded-lg bg-rose-950/85 hover:bg-rose-800 border border-rose-500/60 text-rose-200 text-xs font-bold" title="Безоговорочная капитуляция">
+        🏳️ Капитулировать
+      </button>
+
+      <button type="button" onclick="toggleFocusModal()" class="hoi-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-amber-500/50 text-amber-300 text-xs font-bold flex items-center gap-1">
+        <span>📜 Фокусы</span>
+        <span id="hudActiveFocusTag" class="hidden md:inline text-[10px] bg-amber-500/20 px-1.5 py-0.5 rounded text-amber-200">Выбрать</span>
+      </button>
+
+      <button type="button" onclick="toggleSound()" id="soundToggleBtn" class="hoi-btn px-2 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-xs" title="Звук">
+        🔊
+      </button>
+
+      <div class="flex items-center bg-slate-900 border border-slate-700 rounded-lg overflow-hidden">
+        <div class="px-2 py-1.5 text-[11px] font-mono-num font-bold text-slate-200 border-r border-slate-700" id="hudDate">
+          Янв 1936 • Х1
+        </div>
+        <button type="button" id="autoPlayBtn" onclick="toggleAutoPlay()" class="hoi-btn px-2 py-1.5 text-xs font-bold text-slate-300 hover:bg-slate-800 border-r border-slate-700" title="Авто-ход">
+          ▶️
+        </button>
+        <button type="button" id="nextTurnBtn" onclick="advanceTurn()" class="hoi-btn px-2.5 sm:px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs uppercase tracking-wide">
+          Ход ⏭
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== ОСНОВНАЯ ИГРОВАЯ ОБЛАСТЬ ==================== -->
+  <main class="relative flex-1 w-full h-full overflow-hidden">
+    <canvas id="mapCanvas"></canvas>
+
+    <!-- Легенда и управление картой (верхний левый угол) -->
+    <div class="absolute top-3 left-3 z-10 flex flex-col gap-2 pointer-events-none max-w-[calc(100vw-1.5rem)]">
+      <div class="hoi-panel rounded-xl px-3 py-2 text-[11px] text-slate-300 pointer-events-auto max-w-xs">
+        <div class="font-bold text-amber-400 mb-1 flex items-center justify-between gap-2">
+          <span>🗺️ Карта Европы</span>
+          <div class="flex gap-1">
+            <button type="button" onclick="zoomMap(1.2)" class="px-2 py-0.5 bg-slate-800 rounded hover:bg-slate-700 text-xs font-bold">+</button>
+            <button type="button" onclick="zoomMap(0.83)" class="px-2 py-0.5 bg-slate-800 rounded hover:bg-slate-700 text-xs font-bold">−</button>
+            <button type="button" onclick="resetCamera()" class="px-2 py-0.5 bg-slate-800 rounded hover:bg-slate-700 text-[10px]">Центр</button>
+            <button type="button" onclick="returnToMainMenu()" class="px-2 py-0.5 bg-slate-800 rounded hover:bg-slate-700 text-[10px] text-amber-300">Меню</button>
+          </div>
+        </div>
+        <div class="text-slate-400 leading-snug hidden sm:block">
+          • Клик по городу — экономика, метро и армия<br/>
+          • Свой город → соседний — переброска или штурм<br/>
+          • Колёсико / палец — зум и обзор карты
+        </div>
+      </div>
+
+      <!-- Баннер выбора цели для авиамиссии -->
+      <div id="actionModeBanner" class="hidden hoi-panel border-rose-500 bg-rose-950/90 rounded-xl px-3.5 py-2.5 text-xs text-rose-100 pointer-events-auto shadow-lg">
+        <div class="flex items-center justify-between gap-3">
+          <span id="actionModeText" class="font-bold">✈️ Выберите цель в радиусе действия ВВС!</span>
+          <button type="button" onclick="cancelActionMode()" class="px-2 py-1 bg-rose-800 hover:bg-rose-700 rounded text-[11px] font-bold">Отмена</button>
+        </div>
+      </div>
+
+      <!-- Баннер режима наблюдателя (после капитуляции в любом сценарии) -->
+      <div id="spectatorBanner" class="hidden hoi-panel border-sky-400 bg-slate-900/95 rounded-xl px-3.5 py-2.5 text-xs text-sky-100 pointer-events-auto shadow-lg max-w-sm">
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold text-sky-300 uppercase tracking-wider text-[11px]">👁️ Режим наблюдателя за миром</span>
+            <button type="button" onclick="returnToMainMenu()" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-[10px] font-bold text-slate-200">В меню</button>
+          </div>
+          <div class="text-[11px] text-slate-300">Вы наблюдаете за развитием мира и захватом ничейных земель другими державами.</div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="advanceTurn()" class="hoi-btn flex-1 py-1.5 px-2.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-[11px]">
+              Следующий ход ⏭
+            </button>
+            <button type="button" onclick="restartCurrentCampaign()" class="hoi-btn py-1.5 px-2.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/50 text-amber-200 font-bold text-[11px]">
+              🔄 Ещё раз
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== ПРАВАЯ ПАНЕЛЬ УПРАВЛЕНИЯ ВЫБРАННЫМ ГОРОДОМ ==================== -->
+    <aside id="cityPanel" class="hidden absolute top-2 right-2 bottom-2 w-[calc(100vw-1rem)] sm:w-96 z-20 hoi-panel rounded-2xl flex flex-col overflow-hidden border-slate-600/80">
+      <div id="cityPanelHeader" class="p-3.5 border-b border-slate-700/80 bg-slate-900/95 flex items-start justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="cpOwnerDot" class="w-3 h-3 rounded-full inline-block"></span>
+            <span id="cpOwnerName" class="text-xs font-bold uppercase tracking-wider text-slate-400">Новария</span>
+            <span id="cpCapitalBadge" class="hidden px-1.5 py-0.5 text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded">👑 СТОЛИЦА</span>
+          </div>
+          <h2 id="cpCityName" class="text-lg sm:text-xl font-extrabold text-white mt-0.5">Каменск</h2>
+          <p id="cpCityRegion" class="text-xs text-slate-400">Столица Новарии</p>
+        </div>
+        <button type="button" onclick="closeCityPanel()" class="text-slate-300 hover:text-white px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-bold">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-3.5 text-xs">
+        <!-- Показатели города -->
+        <div class="grid grid-cols-4 gap-1.5 bg-slate-950/85 p-2.5 rounded-xl border border-slate-800 text-center">
+          <div>
+            <div class="text-slate-400 text-[10px]">Доход</div>
+            <div id="cpIncome" class="font-mono-num font-bold text-emerald-400 text-sm">+$90</div>
+          </div>
+          <div>
+            <div class="text-slate-400 text-[10px]">Защита</div>
+            <div id="cpDefenseBonus" class="font-mono-num font-bold text-sky-400 text-sm">+32%</div>
+          </div>
+          <div>
+            <div class="text-slate-400 text-[10px]">Аэродром</div>
+            <div id="cpAirCap" class="font-mono-num font-bold text-amber-400 text-sm">2 / 4</div>
+          </div>
+          <div>
+            <div class="text-slate-400 text-[10px]">Мощь</div>
+            <div id="cpTotalPower" class="font-mono-num font-bold text-rose-400 text-sm">164</div>
+          </div>
+        </div>
+
+        <!-- Гарнизон и войска -->
+        <div class="bg-slate-900/80 border border-slate-700/70 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-200 uppercase tracking-wider text-[11px]">🪖 Гарнизон и авиация</span>
+            <span id="cpMovePoints" class="text-[11px] text-emerald-400 font-medium">Готовы к маршу</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-2">
+              <div class="text-base">🪖</div>
+              <div class="text-[10px] text-slate-400">Пехота</div>
+              <div id="cpInfantryCount" class="font-mono-num font-bold text-sm text-white">3</div>
+            </div>
+            <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-2">
+              <div class="text-base">🛡️</div>
+              <div class="text-[10px] text-slate-400">Танки</div>
+              <div id="cpTanksCount" class="font-mono-num font-bold text-sm text-white">1</div>
+            </div>
+            <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-2">
+              <div class="text-base">✈️</div>
+              <div class="text-[10px] text-slate-400">Авиация</div>
+              <div id="cpPlanesCount" class="font-mono-num font-bold text-sm text-white">2</div>
+            </div>
+          </div>
+
+          <!-- Действия со своими войсками -->
+          <div id="cpOwnArmyActions" class="space-y-2 pt-1">
+            <div class="text-[11px] text-slate-400 font-medium">Переброска / Атака соседних узлов:</div>
+            <div id="cpNeighborsList" class="space-y-1.5"></div>
+
+            <!-- Авиамиссии -->
+            <div id="cpAirMissionsBlock" class="pt-2 border-t border-slate-800 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-amber-400">✈️ Операции ВВС</span>
+                <span id="cpAirStatus" class="text-[10px] text-slate-400">Боеготовы</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" id="btnAirSupport" onclick="activateAirMission('support')" class="hoi-btn py-2 px-2 rounded-lg bg-sky-600/30 hover:bg-sky-600/50 border border-sky-500/50 text-sky-200 font-semibold text-[11px]">
+                  🎯 Поддержка ВВС
+                </button>
+                <button type="button" id="btnAirBomb" onclick="activateAirMission('bomb')" class="hoi-btn py-2 px-2 rounded-lg bg-rose-600/30 hover:bg-rose-600/50 border border-rose-500/50 text-rose-200 font-semibold text-[11px]">
+                  💣 Бомбить заводы
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Действия с чужим/нейтральным городом -->
+          <div id="cpEnemyActions" class="hidden pt-1 space-y-2">
+            <div id="cpDiploStatusBanner" class="p-2.5 rounded-lg bg-slate-950/85 border border-slate-700 text-slate-200 text-[11px] flex items-center justify-between gap-2">
+              <span id="cpDiploStatusText">Статус отношений</span>
+              <button type="button" id="cpQuickDiploBtn" onclick="quickToggleWarWithSelectedCityOwner()" class="hoi-btn px-2.5 py-1 rounded text-[10px] font-extrabold shrink-0">
+                ⚔️ Начать войну
+              </button>
+            </div>
+            <div id="cpAttackFromList" class="space-y-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Инфраструктура, заводы и метро (только для своих городов) -->
+        <div id="cpBuildingSection" class="bg-slate-900/80 border border-slate-700/70 rounded-xl p-3 space-y-2.5">
+          <div class="font-bold text-slate-200 uppercase tracking-wider text-[11px]">🏗️ Инфраструктура, заводы и метро</div>
+          <div class="space-y-2" id="cpBuildingsList"></div>
+        </div>
+
+        <!-- Формирование дивизий (только для своих городов) -->
+        <div id="cpRecruitSection" class="bg-slate-900/80 border border-slate-700/70 rounded-xl p-3 space-y-2.5">
+          <div class="font-bold text-slate-200 uppercase tracking-wider text-[11px]">🎖️ Формирование дивизий и ВВС</div>
+          <div class="space-y-2" id="cpRecruitList"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Нижняя панель оперативной сводки -->
+    <div class="absolute bottom-2.5 left-2.5 z-10 w-80 sm:w-96 max-w-[calc(100vw-1.25rem)] hoi-panel rounded-xl p-2.5 text-[11px] pointer-events-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-1 mb-1.5">
+        <span class="font-bold text-slate-300 uppercase tracking-wider text-[10px]">📻 Оперативная сводка</span>
+        <button type="button" onclick="clearEventLog()" class="text-[10px] text-slate-400 hover:text-white">Очистить</button>
+      </div>
+      <div id="eventLog" class="max-h-20 sm:max-h-24 overflow-y-auto space-y-1 pr-1"></div>
+    </div>
+  </main>
+
+  <!-- ==================== МОДАЛЬНОЕ ОКНО: ДИПЛОМАТИЯ (МИР, ВОЙНА, КАПИТУЛЯЦИЯ) ==================== -->
+  <div id="diploModal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/85 p-3 sm:p-6">
+    <div class="hoi-panel hoi-border-gold rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-700 flex items-center justify-between bg-slate-900/95">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-amber-400">Международные отношения</span>
+          <h2 id="diploModalTitle" class="text-lg sm:text-xl font-extrabold text-white">Дипломатия: Мир и Война</h2>
+        </div>
+        <button type="button" onclick="toggleDiploModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">Закрыть ✕</button>
+      </div>
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-3 text-xs">
+        <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3 text-slate-300 leading-relaxed">
+          Нажмите <b>«Начать войну»</b> (-15 🏛️), чтобы перейти к наступлению — держава-противник начнёт мобилизацию, авианалёты и ответные штурмы. Нажмите <b>«Заключить мир»</b> (-10 🏛️), чтобы мгновенно остановить все боевые действия с обеих сторон.
+        </div>
+
+        <!-- Кнопка капитуляции (доступна в ОБОИХ сценариях) -->
+        <div id="diploCapitulateSection" class="bg-rose-950/40 border border-rose-500/50 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <div class="font-bold text-rose-300 text-xs">🏳️ Безоговорочная капитуляция державы</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">Все ваши города мгновенно станут ничейными (нейтральными), и любая соседняя страна сможет занять их.</div>
+          </div>
+          <button type="button" onclick="capitulatePlayer()" class="hoi-btn px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs uppercase tracking-wider shrink-0 shadow">
+            🏳️ Капитулировать
+          </button>
+        </div>
+
+        <div id="diploCountriesList" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛЬНОЕ ОКНО: КАПИТУЛЯЦИЯ (ОБА СЦЕНАРИЯ) ==================== -->
+  <div id="capitulationModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4 backdrop-blur-sm">
+    <div class="hoi-panel rounded-2xl max-w-md w-full p-6 border-rose-500/70 space-y-4 text-center shadow-2xl">
+      <div class="text-5xl">🏳️</div>
+      <div>
+        <span id="capitulationScenarioTag" class="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest bg-rose-500/20 text-rose-300 border border-rose-500/40 rounded">Сценарий: Новария</span>
+        <h2 class="text-2xl font-extrabold text-white tracking-wider uppercase mt-2">КАПИТУЛЯЦИЯ</h2>
+      </div>
+      <p id="capitulationSummary" class="text-xs text-slate-300 bg-slate-900/90 p-3.5 rounded-xl border border-slate-800 leading-relaxed">
+        Ваша держава прекратила сопротивление. Все ваши территории объявлены ничейными и открыты для захвата соседними государствами.
+      </p>
+      <div class="flex flex-col gap-2 pt-1">
+        <button type="button" onclick="enterSpectatorMode()" class="hoi-btn w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs uppercase tracking-wider">
+          👁️ Наблюдать за миром
+        </button>
+        <button type="button" onclick="restartCurrentCampaign()" class="hoi-btn w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs uppercase tracking-wider">
+          🔄 Ещё раз
+        </button>
+        <button type="button" onclick="returnToMainMenu()" class="hoi-btn w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs uppercase tracking-wider">
+          🏠 В меню
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛЬНОЕ ОКНО: ДЕРЕВО ФОКУСОВ И РЕШЕНИЙ ==================== -->
+  <div id="focusModal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/85 p-3 sm:p-6">
+    <div class="hoi-panel hoi-border-gold rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-700 flex items-center justify-between bg-slate-900/95">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-amber-400">Национальные фокусы и реформы</span>
+          <h2 id="focusTreeTitle" class="text-lg sm:text-xl font-extrabold text-white">Курс развития: Новария</h2>
+        </div>
+        <button type="button" onclick="toggleFocusModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">Закрыть ✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-5 text-xs">
+        <div id="activeFocusBanner" class="bg-slate-900 border border-amber-500/40 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] text-slate-400">Активный национальный фокус:</div>
+            <div id="activeFocusName" class="text-sm font-bold text-amber-300 mt-0.5">Не выбран — выберите фокус ниже</div>
+          </div>
+          <div class="w-full sm:w-56">
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-400">Прогресс</span>
+              <span id="activeFocusProgressText" class="font-mono-num text-amber-300">0 / 0 ходов</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="activeFocusProgressBar" class="h-full bg-amber-500 transition-all" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Ветви развития державы</h3>
+          <div id="focusGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+
+        <div class="border-t border-slate-800 pt-4">
+          <div class="flex items-center justify-between mb-2.5 flex-wrap gap-1">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-purple-400">Смена идеологии (Стоимость: 50 🏛️)</h3>
+            <span id="focusModalPolPower" class="font-mono-num text-xs text-rose-300 font-bold">Доступно: 65 🏛️</span>
+          </div>
+          <div id="switchIdeologyGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛЬНОЕ ОКНО: БОЕВАЯ СВОДКА / ПОБЕДА ==================== -->
+  <div id="combatModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4">
+    <div class="hoi-panel rounded-2xl max-w-md w-full p-5 border-amber-500/60 space-y-4 text-center">
+      <div id="combatModalIcon" class="text-4xl">⚔️</div>
+      <h3 id="combatModalTitle" class="text-xl font-extrabold text-white">Сводка сражения</h3>
+      <div id="combatModalBody" class="text-xs text-slate-300 space-y-2 bg-slate-900/90 p-3.5 rounded-xl border border-slate-800 text-left leading-relaxed"></div>
+      <button type="button" onclick="closeCombatModal()" class="hoi-btn w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs uppercase tracking-wider">
+        Продолжить командование
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ==================== ИДЕОЛОГИИ И НАЦИОНАЛЬНЫЕ ФОКУСЫ ====================
+    const IDEOLOGIES = {
+      technocracy: {
+        id: 'technocracy',
+        name: 'Технократия',
+        badge: '+20% пром., +15% ВВС',
+        color: '#38bdf8',
+        desc: 'Научное управление экономикой, ускоренная индустриализация и сильная авиация.',
+        bonuses: { industryMult: 1.2, airAttackMult: 1.15, groundAttackMult: 1.0, defenseBonus: 0.05, recruitDiscount: 0.95, stabilityBase: 5 }
+      },
+      democracy: {
+        id: 'democracy',
+        name: 'Демократия',
+        badge: '+15% стаб., +15% защ.',
+        color: '#60a5fa',
+        desc: 'Высокая устойчивость общества, сильная оборона городов и стабильный приток капитала.',
+        bonuses: { industryMult: 1.1, airAttackMult: 1.05, groundAttackMult: 1.0, defenseBonus: 0.15, recruitDiscount: 1.0, stabilityBase: 12 }
+      },
+      authoritarian: {
+        id: 'authoritarian',
+        name: 'Авторитаризм',
+        badge: '+15% атака, +20% рез.',
+        color: '#f87171',
+        desc: 'Жёсткая вертикаль власти, быстрая мобилизация резервов и высокий наступательный натиск.',
+        bonuses: { industryMult: 1.05, airAttackMult: 1.0, groundAttackMult: 1.15, defenseBonus: 0.05, recruitDiscount: 0.9, stabilityBase: -3 }
+      },
+      natsynd: {
+        id: 'natsynd',
+        name: 'Национал-синдикализм',
+        badge: '-20% стройка, +10% удар',
+        color: '#fb923c',
+        desc: 'Корпоративная мобилизация заводов, дешёвое строительство и ударные механизированные части.',
+        bonuses: { industryMult: 1.15, airAttackMult: 1.05, groundAttackMult: 1.1, defenseBonus: 0.05, recruitDiscount: 0.92, stabilityBase: 0 }
+      }
+    };
+
+    const FOCUS_TREE = [
+      {
+        id: 'ind_plan',
+        branch: 'Экономика',
+        title: 'Пятилетний промышленный план',
+        costPP: 25,
+        duration: 2,
+        desc: 'Масштабное расширение производственных мощностей: +$350 в казну и +1 гражданский завод в столице.',
+        effect: (state, cId) => {
+          const c = state.countries[cId];
+          c.money += 350;
+          const cap = state.cities.find(city => city.id === c.capital && city.owner === cId) || state.cities.find(city => city.owner === cId);
+          if (cap && cap.civFactories < 5) cap.civFactories += 1;
+        }
+      },
+      {
+        id: 'mil_doctrine',
+        branch: 'Армия',
+        title: 'Доктрина глубокого прорыва',
+        costPP: 30,
+        duration: 2,
+        desc: 'Реорганизация бронетанковых сил: +12% к силе наземных атак и +1 танковая бригада в столице.',
+        effect: (state, cId) => {
+          const c = state.countries[cId];
+          c.groundBonus = (c.groundBonus || 0) + 0.12;
+          const cap = state.cities.find(city => city.id === c.capital && city.owner === cId) || state.cities.find(city => city.owner === cId);
+          if (cap) cap.tanks += 1;
+        }
+      },
+      {
+        id: 'air_supremacy',
+        branch: 'Авиация',
+        title: 'Господство в воздухе',
+        costPP: 30,
+        duration: 2,
+        desc: 'Модернизация ВВС: +15% к мощи авиаударов, расширение столичного аэродрома и +1 эскадрилья.',
+        effect: (state, cId) => {
+          const c = state.countries[cId];
+          c.airBonus = (c.airBonus || 0) + 0.15;
+          const cap = state.cities.find(city => city.id === c.capital && city.owner === cId) || state.cities.find(city => city.owner === cId);
+          if (cap) {
+            if (cap.airfield < 3) cap.airfield += 1;
+            cap.planes += 1;
+          }
+        }
+      },
+      {
+        id: 'fort_line',
+        branch: 'Оборона',
+        title: 'Укреплённый рубеж',
+        costPP: 25,
+        duration: 2,
+        desc: 'Инженерная подготовка обороны: +1 уровень укреплений во всех ваших городах и +8% стабильности.',
+        effect: (state, cId) => {
+          const c = state.countries[cId];
+          c.stability = Math.min(100, c.stability + 8);
+          state.cities.filter(city => city.owner === cId).forEach(city => {
+            if (city.forts < 4) city.forts += 1;
+          });
+        }
+      }
+    ];
+
+    // ==================== ЗВУКОВОЙ ДВИЖОК (НАТИВНЫЙ WEB AUDIO API) ====================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 0.08, type = 'triangle', gainVal = 0.06, delay = 0) {
+      if (!soundEnabled) return;
+      try {
+        const ctxA = getAudioContext();
+        if (!ctxA) return;
+        const osc = ctxA.createOscillator();
+        const gain = ctxA.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctxA.currentTime + delay);
+        gain.gain.setValueAtTime(gainVal, ctxA.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.0008, ctxA.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(ctxA.destination);
+        osc.start(ctxA.currentTime + delay);
+        osc.stop(ctxA.currentTime + delay + duration);
+      } catch (e) {
+        // Игнорируем ограничения автовоспроизведения браузера
+      }
+    }
+
+    function playSfx(type) {
+      if (!soundEnabled) return;
+      if (type === 'click') {
+        playTone(520, 0.05, 'triangle', 0.05, 0);
+      } else if (type === 'build') {
+        playTone(330, 0.09, 'triangle', 0.06, 0);
+        playTone(440, 0.11, 'triangle', 0.06, 0.06);
+      } else if (type === 'march') {
+        playTone(260, 0.08, 'sine', 0.06, 0);
+        playTone(390, 0.09, 'sine', 0.06, 0.07);
+      } else if (type === 'air') {
+        playTone(620, 0.12, 'sawtooth', 0.04, 0);
+        playTone(460, 0.14, 'sawtooth', 0.04, 0.08);
+      } else if (type === 'victory') {
+        playTone(261.6, 0.1, 'triangle', 0.07, 0);
+        playTone(329.6, 0.1, 'triangle', 0.07, 0.08);
+        playTone(392.0, 0.12, 'triangle', 0.07, 0.16);
+        playTone(523.2, 0.18, 'triangle', 0.08, 0.24);
+      } else if (type === 'defeat') {
+        playTone(293.6, 0.12, 'sawtooth', 0.05, 0);
+        playTone(233.0, 0.18, 'sawtooth', 0.05, 0.11);
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('soundToggleBtn');
+      if (btn) btn.textContent = soundEnabled ? '🔊' : '🔇';
+    }
+
+    // ==================== ДАННЫЕ ДЕРЖАВ ПО СЦЕНАРИЯМ ====================
+    const SCENARIO_COUNTRIES = {
+      novaria: {
+        novaria: {
+          id: 'novaria',
+          name: 'Новария',
+          short: 'НВ',
+          color: '#e11d48',
+          lightColor: '#fda4af',
+          capital: 'kamensk',
+          defaultIdeology: 'technocracy',
+          desc: 'Индустриальная держава со столицей в Каменске и городами Шокер, Заброшинск и Сашимск. Начинает в мире со всеми соседями.',
+          money: 1350,
+          manpower: 48,
+          stability: 80,
+          polPower: 65
+        },
+        russia: {
+          id: 'russia',
+          name: 'Россия',
+          short: 'РОС',
+          color: '#0284c7',
+          lightColor: '#7dd3fc',
+          capital: 'moscow',
+          defaultIdeology: 'authoritarian',
+          desc: 'Крупная евразийская держава со столицей в Москве, Санкт-Петербургом, Воронежем и Ростовом-на-Дону.',
+          money: 1550,
+          manpower: 74,
+          stability: 74,
+          polPower: 60
+        },
+        ukraine: {
+          id: 'ukraine',
+          name: 'Украина',
+          short: 'УКР',
+          color: '#eab308',
+          lightColor: '#fef08a',
+          capital: 'kyiv',
+          defaultIdeology: 'democracy',
+          desc: 'Восточноевропейская держава со столицей в Киеве, Харьковом, Львовом и Одессой.',
+          money: 1300,
+          manpower: 56,
+          stability: 76,
+          polPower: 55
+        },
+        germany: {
+          id: 'germany',
+          name: 'Германия',
+          short: 'ГЕР',
+          color: '#475569',
+          lightColor: '#cbd5e1',
+          capital: 'berlin',
+          defaultIdeology: 'authoritarian',
+          desc: 'Центральноевропейская держава с мощной промышленностью (Берлин, Мюнхен).',
+          money: 1500,
+          manpower: 62,
+          stability: 75,
+          polPower: 60
+        },
+        france: {
+          id: 'france',
+          name: 'Франция',
+          short: 'ФРА',
+          color: '#2563eb',
+          lightColor: '#93c5fd',
+          capital: 'paris',
+          defaultIdeology: 'democracy',
+          desc: 'Западноевропейская республика с мощными укреплениями (Париж, Лион).',
+          money: 1450,
+          manpower: 52,
+          stability: 78,
+          polPower: 60
+        },
+        poland: {
+          id: 'poland',
+          name: 'Польша',
+          short: 'ПОЛ',
+          color: '#dc2626',
+          lightColor: '#fca5a5',
+          capital: 'warsaw',
+          defaultIdeology: 'authoritarian',
+          desc: 'Стратегический узел между Западом и Востоком (Варшава, Краков).',
+          money: 1150,
+          manpower: 44,
+          stability: 72,
+          polPower: 55
+        },
+        italy: {
+          id: 'italy',
+          name: 'Италия',
+          short: 'ИТА',
+          color: '#16a34a',
+          lightColor: '#86efac',
+          capital: 'rome',
+          defaultIdeology: 'natsynd',
+          desc: 'Средиземноморская держава, контролирующая Апеннины (Рим, Милан).',
+          money: 1200,
+          manpower: 46,
+          stability: 70,
+          polPower: 55
+        },
+        britain: {
+          id: 'britain',
+          name: 'Великобритания',
+          short: 'ВБ',
+          color: '#7c3aed',
+          lightColor: '#c4b5fd',
+          capital: 'london',
+          defaultIdeology: 'democracy',
+          desc: 'Островная империя с сильной авиацией (Лондон, Бирмингем).',
+          money: 1600,
+          manpower: 50,
+          stability: 85,
+          polPower: 70
+        }
+      },
+      ww2: {
+        ussr: {
+          id: 'ussr',
+          name: 'СССР',
+          short: 'СССР',
+          color: '#dc2626',
+          lightColor: '#fca5a5',
+          capital: 'moscow',
+          defaultIdeology: 'authoritarian',
+          desc: 'Крупнейшая евразийская держава с глубоким тылом: Москва, Ленинград, Сталинград, Киев, Минск, Смоленск, Харьков и Одесса.',
+          money: 1700,
+          manpower: 95,
+          stability: 76,
+          polPower: 70
+        },
+        germany: {
+          id: 'germany',
+          name: 'Германия (Рейх)',
+          short: 'ГЕР',
+          color: '#475569',
+          lightColor: '#cbd5e1',
+          capital: 'berlin',
+          defaultIdeology: 'authoritarian',
+          desc: 'Центральноевропейская держава с мощной бронетехникой: Берлин, Мюнхен и Кёнигсберг.',
+          money: 1650,
+          manpower: 72,
+          stability: 78,
+          polPower: 70
+        },
+        britain: {
+          id: 'britain',
+          name: 'Великобритания',
+          short: 'ВБ',
+          color: '#7c3aed',
+          lightColor: '#c4b5fd',
+          capital: 'london',
+          defaultIdeology: 'democracy',
+          desc: 'Союзник по антигитлеровской коалиции с сильными ВВС: Лондон и Бирмингем.',
+          money: 1650,
+          manpower: 56,
+          stability: 85,
+          polPower: 70
+        },
+        france: {
+          id: 'france',
+          name: 'Франция',
+          short: 'ФРА',
+          color: '#2563eb',
+          lightColor: '#93c5fd',
+          capital: 'paris',
+          defaultIdeology: 'democracy',
+          desc: 'Западноевропейская держава, прикрывающая Рейнские и Альпийские рубежи: Париж и Лион.',
+          money: 1450,
+          manpower: 54,
+          stability: 74,
+          polPower: 60
+        },
+        poland: {
+          id: 'poland',
+          name: 'Польша',
+          short: 'ПОЛ',
+          color: '#e11d48',
+          lightColor: '#fda4af',
+          capital: 'warsaw',
+          defaultIdeology: 'democracy',
+          desc: 'Держава на перекрёстке центральноевропейских путей: Варшава, Краков и Львов.',
+          money: 1150,
+          manpower: 46,
+          stability: 72,
+          polPower: 55
+        },
+        italy: {
+          id: 'italy',
+          name: 'Италия',
+          short: 'ИТА',
+          color: '#16a34a',
+          lightColor: '#86efac',
+          capital: 'rome',
+          defaultIdeology: 'natsynd',
+          desc: 'Южноевропейская держава, контролирующая Апеннинский полуостров: Рим и Милан.',
+          money: 1250,
+          manpower: 48,
+          stability: 72,
+          polPower: 55
+        }
+      }
+    };
+
+    // ==================== КАРТА ЕВРОПЫ: ГОРОДА И СВЯЗИ ПО СЦЕНАРИЯМ ====================
+    const SCENARIO_CITIES = {
+      novaria: [
+        // Новария: Каменск (столица), Шокер, Заброшинск, Сашимск
+        { id: 'kamensk', name: 'Каменск', region: 'Столица Новарии', x: 695, y: 455, owner: 'novaria', isCapital: true, civFactories: 3, milFactories: 2, forts: 2, airfield: 2, infantry: 3, tanks: 1, planes: 2, metro: 1 },
+        { id: 'shoker', name: 'Шокер', region: 'Северный узел Новарии', x: 675, y: 395, owner: 'novaria', isCapital: false, civFactories: 1, milFactories: 2, forts: 1, airfield: 1, infantry: 2, tanks: 1, planes: 0, metro: 0 },
+        { id: 'zabroshinsk', name: 'Заброшинск', region: 'Западный рубеж Новарии', x: 625, y: 445, owner: 'novaria', isCapital: false, civFactories: 1, milFactories: 1, forts: 2, airfield: 0, infantry: 2, tanks: 0, planes: 0, metro: 0 },
+        { id: 'sashimsk', name: 'Сашимск', region: 'Южный узел Новарии', x: 745, y: 500, owner: 'novaria', isCapital: false, civFactories: 2, milFactories: 1, forts: 1, airfield: 1, infantry: 2, tanks: 0, planes: 1, metro: 0 },
+
+        // Великобритания: Лондон, Бирмингем
+        { id: 'london', name: 'Лондон', region: 'Южная Англия', x: 255, y: 355, owner: 'britain', isCapital: true, civFactories: 4, milFactories: 2, forts: 2, airfield: 2, infantry: 3, tanks: 1, planes: 2 },
+        { id: 'birmingham', name: 'Бирмингем', region: 'Мидлендс', x: 230, y: 295, owner: 'britain', isCapital: false, civFactories: 2, milFactories: 2, forts: 1, airfield: 1, infantry: 2, tanks: 0, planes: 1 },
+
+        // Франция: Париж, Лион + нейтральный Мадрид
+        { id: 'paris', name: 'Париж', region: 'Иль-де-Франс', x: 315, y: 440, owner: 'france', isCapital: true, civFactories: 3, milFactories: 2, forts: 2, airfield: 2, infantry: 3, tanks: 1, planes: 2 },
+        { id: 'lyon', name: 'Лион', region: 'Южная Франция', x: 345, y: 525, owner: 'france', isCapital: false, civFactories: 2, milFactories: 1, forts: 2, airfield: 1, infantry: 2, tanks: 1, planes: 0 },
+        { id: 'madrid', name: 'Мадрид', region: 'Испания (Нейтр.)', x: 185, y: 615, owner: 'neutral', isCapital: false, civFactories: 2, milFactories: 1, forts: 1, airfield: 1, infantry: 2, tanks: 0, planes: 0 },
+
+        // Германия: Берлин, Мюнхен
+        { id: 'berlin', name: 'Берлин', region: 'Бранденбург', x: 515, y: 365, owner: 'germany', isCapital: true, civFactories: 3, milFactories: 3, forts: 2, airfield: 2, infantry: 3, tanks: 2, planes: 2 },
+        { id: 'munich', name: 'Мюнхен', region: 'Бавария', x: 485, y: 465, owner: 'germany', isCapital: false, civFactories: 2, milFactories: 2, forts: 1, airfield: 1, infantry: 2, tanks: 1, planes: 1 },
+
+        // Центральная Европа (нейтральные узлы)
+        { id: 'prague', name: 'Прага', region: 'Богемия (Нейтр.)', x: 550, y: 430, owner: 'neutral', isCapital: false, civFactories: 2, milFactories: 2, forts: 2, airfield: 1, infantry: 2, tanks: 1, planes: 0 },
+        { id: 'vienna', name: 'Вена', region: 'Австрия (Нейтр.)', x: 575, y: 495, owner: 'neutral', isCapital: false, civFactories: 2, milFactories: 1, forts: 1, airfield: 1, infantry: 2, tanks: 0, planes: 0 },
+        { id: 'budapest', name: 'Будапешт', region: 'Венгрия (Нейтр.)', x: 645, y: 525, owner: 'neutral', isCapital: false, civFactories: 2, milFactories: 1, forts: 1, airfield: 1, infantry: 2, tanks: 0, planes: 0 },
+
+        // Польша: Варшава, Краков
+        { id: 'warsaw', name: 'Варшава', region: 'Мазовия', x: 660, y: 330, owner: 'poland', isCapital: true, civFactories: 3, milFactories: 2, forts: 2, airfield: 2, infantry: 3, tanks: 1, planes: 1 },
+        { id: 'krakow', name: 'Краков', region: 'Малая Польша', x: 625, y: 385, owner: 'poland', isCapital: false, civFactories: 1, milFactories: 2, forts: 1, airfield: 0, infantry: 2, tanks: 1, planes: 0 },
+
+        // Украина: Киев, Харьков, Львов, Одесса
+        { id: 'kyiv', name: 'Киев', region: 'Поднепровье', x: 845, y: 385, owner: 'ukraine', isCapital: true, civFactories: 3, milFactories: 2, forts: 2, airfield: 2, infantry: 3, tanks: 1, planes: 2 },
+        { id: 'lviv', name: 'Львов', region: 'Галичина', x: 745, y: 410, owner: 'ukraine', isCapital: false, civFactories: 2, milFactories: 1, forts: 1, airfield: 1, infantry: 2, tanks: 0, planes: 0 },
+        { id: 'kharkiv', name: 'Харьков', region: 'Слобожанщина', x: 910, y: 410, owner: 'ukraine', isCapital: false, civFactories: 2, milFactories: 2, forts: 1, airfield: 1, infantry: 2, tanks: 1, planes: 1 },
+        { id: 'odesa', name: 'Одесса', region: 'Причерноморье', x: 830, y: 495, owner: 'ukraine', isCapital: false, civFactories: 2, milFactories: 1, forts: 1, airfield: 1, infantry: 2, tanks: 1, planes: 1 },
+
+        // Россия: Москва, Санкт-Петербург, Воронеж, Ростов-на-Дону
+        { id: 'moscow', name: 'Москва', region: 'Центральный округ', x: 960, y: 315, owner: 'russia', isCapital: true, civFactories: 4, milFactories: 3, forts: 2, airfield: 2, infantry: 3, tanks: 2, planes: 2 },
+        { id: 'spb', name: 'Санкт-Петербург', region: 'Северо-Запад', x: 855, y: 235, owner: 'russia', isCapital: false, civFactories: 3, milFactories: 2, forts: 2, airfield: 1, infantry: 2, tanks: 1, planes: 1 },
+        { id: 'voronezh', name: 'Воронеж', region: 'Черноземье', x: 965, y: 385, owner: 'russia', isCapital: false, civFactories: 2, milFactories: 1, forts: 1, airfield: 1, infantry: 2, tanks: 1, planes: 0 },
+        { id: 'rostov', name: 'Ростов-на-Дону', region: 'Придонье', x: 945, y: 465, owner: 'russia', isCapital: false, civFactories: 2, milFactories: 2, forts: 1, airfield: 1, infantry: 2, tanks: 1, planes: 1 },
+
+        // Италия: Рим, Милан
+        { id: 'rome', name: 'Рим', region: 'Лацио', x: 485, y: 615, owner: 'italy', isCapital: true, civFactories: 3, milFactories: 2, forts: 2, airfield: 2, infantry: 3, tanks: 1, planes: 2 },
+        { id: 'milan', name: 'Милан', region: 'Ломбардия', x: 435, y: 530, owner: 'italy', isCapital: false, civFactories: 2, milFactories: 2, forts: 1, airfield: 1, infantry: 2, tanks: 1, planes: 0 }
+      ],
+      ww2: [
+        // Историческая карта ВМВ (полностью без городов Новарии)
+        // Великобритания: Лондон, Бирмингем
+        { id: 'london', name: 'Лондон', region: 'Южная Англия', x: 255, y: 355, owner: 'britain', isCapital: true, civFactories: 4, milFactories: 3, forts: 2, airfield: 2, infantry: 3, tanks: 1, planes: 2 },
+        { id: 'birmingham', name: 'Бирмингем', region: 'Мидлендс', x: 230, y: 295, owner: 'britain', isCapital: false, civFactories: 2, milFactories: 2, forts: 1, airfield: 1, infantry: 2, tanks: 0, planes: 1 },
+
+        // Франция: Париж, Лион + нейтральный Мадрид
+        { id: 'paris', name: 'Париж', region: 'Иль-де-Франс', x: 315, y: 440, owner: 'france', isCapital: true, civFactories: 3, milFactories: 2, forts: 2, airfield: 2, infantry: 3, tanks: 1, planes: 2 },
+        { id: 'lyon', name: 'Лион', region: 'Овернь-Рона', x: 345, y: 515, owner: 'france', isCapital: false, civFactories: 2, milFactories: 2, forts: 2, airfield: 1, infantry: 2, tanks: 1, planes: 0 },
+        { id: 'madrid', name: 'Мадрид', region: 'Испания (Нейтр.)', x: 185, y: 615, owner: 'neutral', isCapital: false, civFactories: 2, milFactories: 1, forts: 1, airfield: 1, infantry: 2, tanks: 0, planes: 0 },
+
+        // Германия: Берлин, Мюнхен, Кёнигсберг
+        { id: 'berlin', name: 'Берлин', region: 'Бранденбург', x: 515, y: 365, owner: 'germany', isCapital: true, civFactories: 4, milFactories: 3, forts: 2, airfield: 2, infantry: 3, tanks: 2, planes: 2 },
+        { id: 'munich', name: 'Мюнхен', region: 'Бавария', x: 485, y: 465, owner: 'germany', isCapital: false, civFactories: 2, milFactories: 2, forts: 1, airfield: 1, infantry: 2, tanks: 1, planes: 1 },
+        { id: 'koenigsberg', name: 'Кёнигсберг', region: 'Восточная Пруссия', x: 635, y: 285, owner: 'germany', isCapital: false, civFactories: 1, milFactories: 2, forts: 2, airfield: 1, infantry: 2, tanks: 1, planes: 0 },
+
+        // Центральная Европа и Балканы (нейтральные узлы)
+        { id: 'prague', name: 'Прага', region: 'Богемия (Нейтр.)', x: 550, y: 430, owner: 'neutral', isCapital: false, civFactories: 2, milFactories: 2, forts: 1, airfield: 1, infantry: 2, tanks: 1, planes: 0 },
+        { id: 'vienna', name: 'Вена', region: 'Австрия (Нейтр.)', x: 575, y: 495, owner: 'neutral', isCapital: false, civFactories: 2, milFactories: 1, forts: 1, airfield: 1, infantry: 2, tanks: 0, planes: 0 },
+        { id: 'budapest', name: 'Будапешт', region: 'Венгрия (Нейтр.)', x: 645, y: 525, owner: 'neutral', isCapital: false, civFactories: 2, milFactories: 1, forts: 1, airfield: 1, infantry: 2, tanks: 0, planes: 0 },
+
+        // Польша: Варшава, Краков, Львов (обязательно между Краковом и Киевом)
+        { id: 'warsaw', name: 'Варшава', region: 'Мазовия', x: 660, y: 335, owner: 'poland', isCapital: true, civFactories: 3, milFactories: 2, forts: 2, airfield: 2, infantry: 3, tanks: 1, planes: 1 },
+        { id: 'krakow', name: 'Краков', region: 'Малая Польша', x: 625, y: 395, owner: 'poland', isCapital: false, civFactories: 1, milFactories: 2, forts: 1, airfield: 0, infantry: 2, tanks: 1, planes: 0 },
+        { id: 'lviv', name: 'Львов', region: 'Галичина', x: 725, y: 402, owner: 'poland', isCapital: false, civFactories: 2, milFactories: 1, forts: 1, airfield: 1, infantry: 2, tanks: 0, planes: 0 },
+
+        // СССР: Москва, Ленинград, Сталинград, Киев, Минск, Смоленск, Харьков, Одесса
+        { id: 'moscow', name: 'Москва', region: 'Центральный фронт СССР', x: 935, y: 325, owner: 'ussr', isCapital: true, civFactories: 4, milFactories: 3, forts: 2, airfield: 2, infantry: 4, tanks: 2, planes: 2 },
+        { id: 'leningrad', name: 'Ленинград', region: 'Северо-Запад СССР', x: 840, y: 235, owner: 'ussr', isCapital: false, civFactories: 3, milFactories: 2, forts: 2, airfield: 1, infantry: 3, tanks: 1, planes: 1 },
+        { id: 'smolensk', name: 'Смоленск', region: 'Западное направление', x: 855, y: 345, owner: 'ussr', isCapital: false, civFactories: 2, milFactories: 2, forts: 2, airfield: 1, infantry: 2, tanks: 1, planes: 0 },
+        { id: 'minsk', name: 'Минск', region: 'Белорусский узел', x: 775, y: 335, owner: 'ussr', isCapital: false, civFactories: 2, milFactories: 1, forts: 1, airfield: 1, infantry: 2, tanks: 1, planes: 0 },
+        { id: 'kyiv', name: 'Киев', region: 'Украинский фронт СССР', x: 825, y: 410, owner: 'ussr', isCapital: false, civFactories: 3, milFactories: 2, forts: 2, airfield: 2, infantry: 3, tanks: 1, planes: 1 },
+        { id: 'kharkiv', name: 'Харьков', region: 'Слобожанщина', x: 895, y: 420, owner: 'ussr', isCapital: false, civFactories: 2, milFactories: 2, forts: 1, airfield: 1, infantry: 2, tanks: 1, planes: 0 },
+        { id: 'odesa', name: 'Одесса', region: 'Черноморский рубеж', x: 815, y: 505, owner: 'ussr', isCapital: false, civFactories: 2, milFactories: 1, forts: 1, airfield: 1, infantry: 2, tanks: 0, planes: 1 },
+        { id: 'stalingrad', name: 'Сталинград', region: 'Нижняя Волга', x: 965, y: 475, owner: 'ussr', isCapital: false, civFactories: 2, milFactories: 3, forts: 2, airfield: 1, infantry: 3, tanks: 2, planes: 0 },
+
+        // Италия: Рим, Милан
+        { id: 'rome', name: 'Рим', region: 'Лацио', x: 485, y: 615, owner: 'italy', isCapital: true, civFactories: 3, milFactories: 2, forts: 2, airfield: 2, infantry: 3, tanks: 1, planes: 2 },
+        { id: 'milan', name: 'Милан', region: 'Ломбардия', x: 435, y: 530, owner: 'italy', isCapital: false, civFactories: 2, milFactories: 2, forts: 1, airfield: 1, infantry: 2, tanks: 1, planes: 0 }
+      ]
+    };
+
+    const SCENARIO_CONNECTIONS = {
+      novaria: [
+        // Новария (Каменск, Шокер, Заброшинск, Сашимск) и соседи
+        ['kamensk', 'shoker'],
+        ['kamensk', 'zabroshinsk'],
+        ['kamensk', 'sashimsk'],
+        ['shoker', 'zabroshinsk'],
+        ['shoker', 'warsaw'],
+        ['shoker', 'krakow'],
+        ['shoker', 'lviv'],
+        ['kamensk', 'lviv'],
+        ['sashimsk', 'lviv'],
+        ['sashimsk', 'odesa'],
+        ['sashimsk', 'budapest'],
+        ['sashimsk', 'kharkiv'],
+        ['zabroshinsk', 'krakow'],
+        ['zabroshinsk', 'prague'],
+        ['zabroshinsk', 'vienna'],
+        ['zabroshinsk', 'budapest'],
+
+        // Западная Европа
+        ['london', 'birmingham'],
+        ['london', 'paris'],
+        ['paris', 'lyon'],
+        ['paris', 'berlin'],
+        ['paris', 'munich'],
+        ['lyon', 'madrid'],
+        ['lyon', 'milan'],
+
+        // Центральная Европа
+        ['berlin', 'munich'],
+        ['berlin', 'prague'],
+        ['berlin', 'warsaw'],
+        ['munich', 'prague'],
+        ['munich', 'vienna'],
+        ['munich', 'milan'],
+        ['prague', 'krakow'],
+        ['prague', 'vienna'],
+        ['vienna', 'budapest'],
+        ['vienna', 'milan'],
+
+        // Польша и Украина
+        ['warsaw', 'krakow'],
+        ['warsaw', 'lviv'],
+        ['warsaw', 'kyiv'],
+        ['krakow', 'lviv'],
+        ['lviv', 'kyiv'],
+        ['kyiv', 'kharkiv'],
+        ['kyiv', 'odesa'],
+        ['kharkiv', 'odesa'],
+
+        // Россия и магистрали
+        ['moscow', 'spb'],
+        ['moscow', 'voronezh'],
+        ['spb', 'warsaw'],
+        ['spb', 'kyiv'],
+        ['voronezh', 'kyiv'],
+        ['voronezh', 'kharkiv'],
+        ['voronezh', 'rostov'],
+        ['rostov', 'kharkiv'],
+        ['rostov', 'odesa'],
+
+        // Италия
+        ['milan', 'rome']
+      ],
+      ww2: [
+        ['london', 'birmingham'],
+        ['london', 'paris'],
+        ['paris', 'lyon'],
+        ['paris', 'berlin'],
+        ['paris', 'munich'],
+        ['lyon', 'madrid'],
+        ['lyon', 'milan'],
+        ['berlin', 'munich'],
+        ['berlin', 'prague'],
+        ['berlin', 'warsaw'],
+        ['berlin', 'koenigsberg'],
+        ['koenigsberg', 'warsaw'],
+        ['koenigsberg', 'minsk'],
+        ['munich', 'prague'],
+        ['munich', 'vienna'],
+        ['munich', 'milan'],
+        ['prague', 'krakow'],
+        ['prague', 'vienna'],
+        ['vienna', 'budapest'],
+        ['vienna', 'milan'],
+        // Польша и Львов (обязательные связи с Варшавой, Краковом, Минском и Киевом)
+        ['warsaw', 'krakow'],
+        ['warsaw', 'lviv'],
+        ['warsaw', 'minsk'],
+        ['krakow', 'lviv'],
+        ['lviv', 'kyiv'],
+        ['lviv', 'minsk'],
+        ['lviv', 'budapest'],
+        // СССР
+        ['minsk', 'smolensk'],
+        ['minsk', 'kyiv'],
+        ['smolensk', 'moscow'],
+        ['smolensk', 'leningrad'],
+        ['leningrad', 'moscow'],
+        ['moscow', 'kharkiv'],
+        ['moscow', 'stalingrad'],
+        ['kyiv', 'kharkiv'],
+        ['kyiv', 'odesa'],
+        ['kharkiv', 'stalingrad'],
+        ['odesa', 'budapest'],
+        ['odesa', 'stalingrad'],
+        // Италия
+        ['milan', 'rome']
+      ]
+    };
+
+    // ==================== ГЛОБАЛЬНОЕ СОСТОЯНИЕ ====================
+    let setupConfig = {
+      scenario: 'novaria',
+      mode: 'single',
+      p1Country: 'novaria',
+      p2Country: 'russia',
+      p1Ideology: 'technocracy'
+    };
+
+    let gameState = null;
+    let selectedCityId = null;
+    let airMissionMode = null;
+    let autoPlayInterval = null;
+    let visualEffects = [];
+
+    let camera = { x: 0, y: 0, zoom: 1 };
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+    let hasMovedDuringDrag = false;
+
+    const canvas = document.getElementById('mapCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function getActiveCountriesCatalog() {
+      return SCENARIO_COUNTRIES[setupConfig.scenario] || SCENARIO_COUNTRIES.novaria;
+    }
+
+    function getActiveConnections() {
+      const scen = (gameState && gameState.scenario) || setupConfig.scenario || 'novaria';
+      return SCENARIO_CONNECTIONS[scen] || SCENARIO_CONNECTIONS.novaria;
+    }
+
+    // ==================== ДИПЛОМАТИЯ (МИР И ВОЙНА) ====================
+    function makePairKey(idA, idB) {
+      return [idA, idB].sort().join('::');
+    }
+
+    function isAtWar(countryA, countryB) {
+      if (!gameState || !countryA || !countryB || countryA === countryB) return false;
+      if (countryA === 'neutral' || countryB === 'neutral') return false;
+      return !!gameState.wars[makePairKey(countryA, countryB)];
+    }
+
+    function declareWar(attackerId, defenderId, costPP = 15, silent = false) {
+      if (!gameState || attackerId === defenderId || defenderId === 'neutral') return false;
+      const att = gameState.countries[attackerId];
+      const def = gameState.countries[defenderId];
+      if (!att || !def || isAtWar(attackerId, defenderId)) return false;
+
+      if (!silent) {
+        if (att.polPower < costPP) {
+          addLog(`⚠️ Недостаточно политической власти для объявления войны (нужно ${costPP} 🏛️).`, 'warn');
+          return false;
+        }
+        att.polPower -= costPP;
+      }
+
+      gameState.wars[makePairKey(attackerId, defenderId)] = true;
+      playSfx('air');
+      addLog(`⚔️ ВОЙНА! Держава ${att.name} объявляет войну державе ${def.name}! Противник переходит в контрнаступление!`, 'combat');
+      updateHUD();
+      renderCityPanel();
+      if (!document.getElementById('diploModal').classList.contains('hidden')) {
+        renderDiploModal();
+      }
+      return true;
+    }
+
+    function signPeace(countryA, countryB, costPP = 10, silent = false) {
+      if (!gameState || countryA === countryB) return false;
+      const key = makePairKey(countryA, countryB);
+      if (!gameState.wars[key]) return false;
+
+      const cA = gameState.countries[countryA];
+      const cB = gameState.countries[countryB];
+      if (!silent) {
+        if (cA.polPower < costPP) {
+          addLog(`⚠️ Недостаточно политической власти для заключения мира (нужно ${costPP} 🏛️).`, 'warn');
+          return false;
+        }
+        cA.polPower -= costPP;
+      }
+
+      delete gameState.wars[key];
+      if (airMissionMode) cancelActionMode();
+      gameState.cities.forEach(city => {
+        if (city.owner === countryA || city.owner === countryB) {
+          city.airSupportBuff = false;
+        }
+      });
+
+      playSfx('build');
+      addLog(`🕊️ МИРНЫЙ ДОГОВОР! Между державами ${cA.name} и ${cB.name} установлен полный мир — боевые действия и бомбардировки прекращены.`, 'gold');
+      updateHUD();
+      renderCityPanel();
+      if (!document.getElementById('diploModal').classList.contains('hidden')) {
+        renderDiploModal();
+      }
+      return true;
+    }
+
+    function quickToggleWarWithSelectedCityOwner() {
+      if (!gameState || !selectedCityId) return;
+      const city = gameState.cities.find(c => c.id === selectedCityId);
+      if (!city || city.owner === gameState.activeCountry || city.owner === 'neutral') return;
+      if (isAtWar(gameState.activeCountry, city.owner)) {
+        signPeace(gameState.activeCountry, city.owner, 10, false);
+      } else {
+        declareWar(gameState.activeCountry, city.owner, 15, false);
+      }
+    }
+
+    function toggleDiploModal() {
+      const modal = document.getElementById('diploModal');
+      if (modal.classList.contains('hidden')) {
+        renderDiploModal();
+        modal.classList.remove('hidden');
+        playSfx('click');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    function renderDiploModal() {
+      if (!gameState) return;
+      const activeId = gameState.activeCountry;
+      const activeCountry = gameState.countries[activeId];
+      document.getElementById('diploModalTitle').textContent = `Дипломатия: ${activeCountry.name} (${Math.round(activeCountry.polPower)} 🏛️)`;
+
+      // Кнопка капитуляции в окне дипломатии доступна в ОБОИХ сценариях
+      const capSec = document.getElementById('diploCapitulateSection');
+      if (capSec) {
+        if (!gameState.spectatorMode) {
+          capSec.classList.remove('hidden');
+        } else {
+          capSec.classList.add('hidden');
+        }
+      }
+
+      const list = document.getElementById('diploCountriesList');
+      list.innerHTML = '';
+
+      Object.keys(gameState.countries).forEach(otherId => {
+        if (otherId === activeId || otherId === 'neutral') return;
+        const other = gameState.countries[otherId];
+        const otherCities = gameState.cities.filter(c => c.owner === otherId).length;
+        if (otherCities === 0) return;
+
+        const atWar = isAtWar(activeId, otherId);
+        const row = document.createElement('div');
+        row.className = `flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl border ${
+          atWar ? 'bg-rose-950/35 border-rose-500/50' : 'bg-slate-900/90 border-slate-800'
+        }`;
+
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="px-2 py-1 rounded text-[11px] font-extrabold text-white shrink-0" style="background:${other.color}">${other.short}</span>
+            <div>
+              <div class="font-bold text-white text-sm flex items-center gap-2 flex-wrap">
+                <span>${other.name}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded font-bold ${
+                  atWar ? 'bg-rose-500/25 text-rose-300 border border-rose-500/40' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                }">${atWar ? '⚔️ В состоянии войны' : '🕊️ Мир'}</span>
+              </div>
+              <div class="text-[11px] text-slate-400">Городов: ${otherCities} • Курс: ${IDEOLOGIES[other.ideology].name}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            ${
+              atWar
+                ? `<button type="button" ${activeCountry.polPower < 10 ? 'disabled' : ''} onclick="signPeace('${activeId}', '${otherId}', 10, false)" class="hoi-btn px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px]">🕊️ Заключить мир (-10 🏛️)</button>`
+                : `<button type="button" ${activeCountry.polPower < 15 ? 'disabled' : ''} onclick="declareWar('${activeId}', '${otherId}', 15, false)" class="hoi-btn px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[11px]">⚔️ Начать войну (-15 🏛️)</button>`
+            }
+          </div>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    // ==================== СТАРТОВЫЙ ЭКРАН ====================
+    function setScenario(scenarioKey) {
+      playSfx('click');
+      setupConfig.scenario = scenarioKey;
+      const catalog = getActiveCountriesCatalog();
+      const keys = Object.keys(catalog);
+
+      const novBtn = document.getElementById('scenNovariaBtn');
+      const ww2Btn = document.getElementById('scenWw2Btn');
+      const badge = document.getElementById('setupScenarioBadge');
+      const titleHigh = document.getElementById('setupTitleHighlight');
+
+      if (scenarioKey === 'novaria') {
+        novBtn.className = 'hoi-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-bold bg-amber-500 text-slate-950 shadow text-center';
+        ww2Btn.className = 'hoi-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800 text-center';
+        badge.textContent = 'СЦЕНАРИЙ: НОВАРИЯ • МИР ВО ВСЁМ МИРЕ';
+        titleHigh.textContent = 'Новария';
+        setupConfig.p1Country = 'novaria';
+        setupConfig.p2Country = 'russia';
+      } else {
+        ww2Btn.className = 'hoi-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-bold bg-rose-500 text-white shadow text-center';
+        novBtn.className = 'hoi-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800 text-center';
+        badge.textContent = 'СЦЕНАРИЙ: ЕВРОПА • ВТОРАЯ МИРОВАЯ';
+        titleHigh.textContent = 'Европа: Вторая мировая';
+        setupConfig.p1Country = 'ussr';
+        setupConfig.p2Country = 'germany';
+      }
+
+      if (!catalog[setupConfig.p1Country]) setupConfig.p1Country = keys[0];
+      if (!catalog[setupConfig.p2Country] || setupConfig.p2Country === setupConfig.p1Country) {
+        setupConfig.p2Country = keys.find(k => k !== setupConfig.p1Country) || keys[0];
+      }
+      setupConfig.p1Ideology = catalog[setupConfig.p1Country].defaultIdeology;
+      renderSetupScreen();
+    }
+
+    function renderSetupScreen() {
+      const catalog = getActiveCountriesCatalog();
+      const citiesList = SCENARIO_CITIES[setupConfig.scenario] || SCENARIO_CITIES.novaria;
+      const grid = document.getElementById('countryGrid');
+      const gridP2 = document.getElementById('countryGridP2');
+      if (!grid || !gridP2) return;
+
+      grid.innerHTML = '';
+      gridP2.innerHTML = '';
+
+      Object.values(catalog).forEach(c => {
+        const isP1 = setupConfig.p1Country === c.id;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `hoi-btn text-left p-2.5 sm:p-3 rounded-xl border transition-all ${
+          isP1
+            ? 'bg-slate-800/95 border-amber-400 ring-2 ring-amber-400/35'
+            : 'bg-slate-900/75 border-slate-700/80 hover:border-slate-500'
+        }`;
+        card.onclick = () => {
+          playSfx('click');
+          setupConfig.p1Country = c.id;
+          setupConfig.p1Ideology = c.defaultIdeology;
+          if (setupConfig.p2Country === c.id) {
+            setupConfig.p2Country = Object.keys(catalog).find(k => k !== c.id);
+          }
+          renderSetupScreen();
+        };
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold text-white" style="background:${c.color}">${c.short}</span>
+            ${c.id === 'novaria' ? '<span class="text-[10px] text-amber-400 font-bold">👑 НОВАРИЯ</span>' : ''}
+          </div>
+          <div class="font-bold text-xs sm:text-sm text-white leading-tight">${c.name}</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">${IDEOLOGIES[c.defaultIdeology].name}</div>
+        `;
+        grid.appendChild(card);
+
+        // Кнопки для 2-го игрока (Hotseat)
+        const isP2 = setupConfig.p2Country === c.id;
+        const p2Btn = document.createElement('button');
+        p2Btn.type = 'button';
+        p2Btn.disabled = isP1;
+        p2Btn.className = `hoi-btn px-2 py-1.5 rounded-lg border text-xs font-bold ${
+          isP2
+            ? 'bg-sky-900/80 border-sky-400 text-white'
+            : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-white'
+        }`;
+        p2Btn.textContent = c.name;
+        p2Btn.onclick = () => {
+          playSfx('click');
+          setupConfig.p2Country = c.id;
+          renderSetupScreen();
+        };
+        gridP2.appendChild(p2Btn);
+      });
+
+      // Идеологии
+      const ideoGrid = document.getElementById('ideologyGrid');
+      if (ideoGrid) {
+        ideoGrid.innerHTML = '';
+        Object.values(IDEOLOGIES).forEach(ideo => {
+          const active = setupConfig.p1Ideology === ideo.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `hoi-btn text-left p-2.5 rounded-xl border ${
+            active
+              ? 'bg-slate-800 border-amber-400 ring-1 ring-amber-400/40'
+              : 'bg-slate-950/65 border-slate-800 hover:border-slate-600'
+          }`;
+          btn.onclick = () => {
+            playSfx('click');
+            setupConfig.p1Ideology = ideo.id;
+            renderSetupScreen();
+          };
+          btn.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-xs text-white">${ideo.name}</span>
+              <span class="text-[10px] font-semibold shrink-0" style="color:${ideo.color}">${ideo.badge}</span>
+            </div>
+            <div class="text-[11px] text-slate-400 mt-0.5 leading-snug">${ideo.desc}</div>
+          `;
+          ideoGrid.appendChild(btn);
+        });
+      }
+
+      // Сводка выбранной страны
+      const selC = catalog[setupConfig.p1Country] || Object.values(catalog)[0];
+      const selCities = citiesList.filter(city => city.owner === selC.id);
+      const capCity = citiesList.find(city => city.id === selC.capital) || selCities[0];
+      const p2NameEl = document.getElementById('p2SelectedName');
+      if (p2NameEl && catalog[setupConfig.p2Country]) {
+        p2NameEl.textContent = catalog[setupConfig.p2Country].name;
+      }
+
+      const summaryEl = document.getElementById('selectedCountrySummary');
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+            <span class="font-bold text-white text-sm">${selC.name}</span>
+            <span class="text-amber-400 font-semibold">Столица: ${capCity ? capCity.name : '—'}</span>
+          </div>
+          <p class="text-slate-400 leading-relaxed">${selC.desc}</p>
+          <div class="text-[11px] text-slate-300">Города: <span class="text-amber-200 font-medium">${selCities.map(x => x.name).join(', ')}</span></div>
+          <div class="grid grid-cols-3 gap-2 pt-1 text-center font-mono-num">
+            <div class="bg-slate-900 p-1.5 rounded border border-slate-800">
+              <div class="text-[10px] text-slate-400">Городов</div>
+              <div class="text-white font-bold">${selCities.length}</div>
+            </div>
+            <div class="bg-slate-900 p-1.5 rounded border border-slate-800">
+              <div class="text-[10px] text-slate-400">Казна</div>
+              <div class="text-emerald-400 font-bold">$${selC.money}</div>
+            </div>
+            <div class="bg-slate-900 p-1.5 rounded border border-slate-800">
+              <div class="text-[10px] text-slate-400">Резерв</div>
+              <div class="text-sky-400 font-bold">${selC.manpower}K</div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function setGameMode(mode) {
+      playSfx('click');
+      setupConfig.mode = mode;
+      const singleBtn = document.getElementById('modeSingleBtn');
+      const hotseatBtn = document.getElementById('modeHotseatBtn');
+      const p2Sec = document.getElementById('player2Section');
+      const hint = document.getElementById('hotseatHint');
+
+      if (mode === 'single') {
+        singleBtn.className = 'hoi-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500 text-slate-950 shadow text-center';
+        hotseatBtn.className = 'hoi-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 text-center';
+        p2Sec.classList.add('hidden');
+        hint.classList.add('hidden');
+      } else {
+        hotseatBtn.className = 'hoi-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-sky-500 text-slate-950 shadow text-center';
+        singleBtn.className = 'hoi-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 text-center';
+        p2Sec.classList.remove('hidden');
+        hint.classList.remove('hidden');
+      }
+    }
+
+    // ==================== ЗАПУСК КАМПАНИИ ====================
+    function startGame() {
+      try {
+        const catalog = getActiveCountriesCatalog();
+        const keys = Object.keys(catalog);
+        if (!setupConfig.p1Country || !catalog[setupConfig.p1Country]) {
+          setupConfig.p1Country = keys[0];
+        }
+        if (!setupConfig.p2Country || !catalog[setupConfig.p2Country] || setupConfig.p2Country === setupConfig.p1Country) {
+          setupConfig.p2Country = keys.find(k => k !== setupConfig.p1Country) || keys[0];
+        }
+        if (!setupConfig.p1Ideology || !IDEOLOGIES[setupConfig.p1Ideology]) {
+          setupConfig.p1Ideology = catalog[setupConfig.p1Country].defaultIdeology || 'technocracy';
+        }
+
+        const baseCities = SCENARIO_CITIES[setupConfig.scenario] || SCENARIO_CITIES.novaria;
+
+        const clonedCountries = {};
+        Object.values(catalog).forEach(c => {
+          clonedCountries[c.id] = {
+            ...c,
+            ideology: c.id === setupConfig.p1Country ? setupConfig.p1Ideology : c.defaultIdeology,
+            completedFocuses: [],
+            activeFocus: null,
+            airBonus: 0,
+            groundBonus: 0
+          };
+        });
+
+        clonedCountries['neutral'] = {
+          id: 'neutral',
+          name: 'Нейтральные земли',
+          short: 'НЕЙТ',
+          color: '#64748b',
+          lightColor: '#cbd5e1',
+          capital: null,
+          ideology: 'democracy',
+          money: 500,
+          manpower: 20,
+          stability: 70,
+          polPower: 0,
+          completedFocuses: [],
+          activeFocus: null
+        };
+
+        const clonedCities = baseCities.map(city => ({
+          ...city,
+          metro: city.metro || 0,
+          movedThisTurn: false,
+          airUsedThisTurn: false,
+          airSupportBuff: false
+        }));
+
+        gameState = {
+          scenario: setupConfig.scenario || 'novaria',
+          mode: setupConfig.mode || 'single',
+          p1Country: setupConfig.p1Country,
+          p2Country: setupConfig.mode === 'hotseat' ? setupConfig.p2Country : null,
+          activeCountry: setupConfig.p1Country,
+          spectatorMode: false,
+          capitulated: false,
+          turn: 1,
+          year: setupConfig.scenario === 'ww2' ? 1939 : 1936,
+          monthIndex: setupConfig.scenario === 'ww2' ? 8 : 0,
+          countries: clonedCountries,
+          cities: clonedCities,
+          wars: {}
+        };
+
+        document.getElementById('setupModal').classList.add('hidden');
+        document.getElementById('capitulationModal').classList.add('hidden');
+        document.getElementById('spectatorBanner').classList.add('hidden');
+        document.getElementById('nextTurnBtn').disabled = false;
+
+        resizeCanvas();
+        centerOnCountry(gameState.activeCountry);
+        const startCap = gameState.cities.find(c => c.id === gameState.countries[gameState.activeCountry].capital && c.owner === gameState.activeCountry)
+          || gameState.cities.find(c => c.owner === gameState.activeCountry);
+        selectedCityId = startCap ? startCap.id : null;
+
+        updateHUD();
+        renderCityPanel();
+        playSfx('victory');
+
+        const scenLabel = gameState.scenario === 'ww2' ? 'Европа: Вторая мировая' : 'Новария';
+        addLog(`Кампания «${scenLabel}» началась! Во всём мире установлен МИР. Вы командуете державой ${gameState.countries[gameState.activeCountry].name}.`, 'gold');
+      } catch (err) {
+        console.error('Ошибка запуска кампании:', err);
+      }
+    }
+
+    // ==================== ЭКОНОМИКА, МЕТРО И БОЕВАЯ МОЩЬ ====================
+    function getCityMetroNetIncome(city) {
+      if (!gameState || gameState.scenario !== 'novaria') return 0;
+      const m = city.metro || 0;
+      if (m <= 0) return 0;
+      const civ = city.civFactories || 0;
+      const covered = Math.min(m, civ);
+      const excess = Math.max(0, m - civ);
+      return (covered - excess) * 10;
+    }
+
+    function getCountryIncome(countryId) {
+      const country = gameState.countries[countryId];
+      if (!country || countryId === 'neutral') return 0;
+      const ideo = IDEOLOGIES[country.ideology];
+      const ownedCities = gameState.cities.filter(c => c.owner === countryId);
+
+      let gross = 0;
+      let upkeep = 0;
+      let metroTotal = 0;
+      ownedCities.forEach(c => {
+        const baseCity = 25 + c.civFactories * 22 + c.milFactories * 10;
+        gross += baseCity * ideo.bonuses.industryMult;
+        upkeep += c.infantry * 4 + c.tanks * 9 + c.planes * 8;
+        metroTotal += getCityMetroNetIncome(c);
+      });
+
+      const stabFactor = 0.75 + (country.stability / 100) * 0.35;
+      return Math.round(gross * stabFactor - upkeep + metroTotal);
+    }
+
+    function getCityDefenseStrength(city) {
+      const owner = gameState.countries[city.owner];
+      const ideo = IDEOLOGIES[owner ? owner.ideology : 'democracy'];
+      const baseUnits = city.infantry * 22 + city.tanks * 42 + city.planes * 18;
+      const fortBonus = 1 + city.forts * 0.16;
+      const ideoDef = 1 + (ideo.bonuses.defenseBonus || 0);
+      const airSupport = city.airSupportBuff ? 1.25 : 1.0;
+      return Math.round(baseUnits * fortBonus * ideoDef * airSupport);
+    }
+
+    function getCityAttackStrength(city) {
+      const owner = gameState.countries[city.owner];
+      const ideo = IDEOLOGIES[owner ? owner.ideology : 'democracy'];
+      const groundMult = (ideo.bonuses.groundAttackMult || 1.0) + (owner.groundBonus || 0);
+      const airMult = (ideo.bonuses.airAttackMult || 1.0) + (owner.airBonus || 0);
+      const groundPower = (city.infantry * 20 + city.tanks * 48) * groundMult;
+      const airPower = (city.planes * 28) * airMult;
+      const airSupport = city.airSupportBuff ? 1.25 : 1.0;
+      return Math.round((groundPower + airPower) * airSupport);
+    }
+
+    function getNeighborIds(cityId) {
+      const res = [];
+      getActiveConnections().forEach(([a, b]) => {
+        if (a === cityId) res.push(b);
+        else if (b === cityId) res.push(a);
+      });
+      return res;
+    }
+
+    function totalMilFactories(countryId) {
+      return gameState.cities
+        .filter(c => c.owner === countryId)
+        .reduce((sum, c) => sum + c.milFactories, 0);
+    }
+
+    // ==================== ОБНОВЛЕНИЕ ВЕРХНЕЙ ПАНЕЛИ (HUD) ====================
+    function updateHUD() {
+      if (!gameState) return;
+      const activeId = gameState.activeCountry;
+      const c = gameState.countries[activeId];
+      const ideo = IDEOLOGIES[c.ideology];
+      const ownedCities = gameState.cities.filter(city => city.owner === activeId);
+
+      const totalCiv = ownedCities.reduce((sum, city) => sum + city.civFactories, 0);
+      const totalMil = ownedCities.reduce((sum, city) => sum + city.milFactories, 0);
+      const income = getCountryIncome(activeId);
+
+      const flagEl = document.getElementById('hudFlag');
+      flagEl.style.backgroundColor = c.color;
+      flagEl.textContent = c.short;
+
+      document.getElementById('hudCountryName').textContent = c.name;
+      const badgeEl = document.getElementById('hudTurnOwnerBadge');
+      if (gameState.spectatorMode) {
+        badgeEl.textContent = '👁️ Наблюдатель';
+        badgeEl.className = 'px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-sky-500/25 text-sky-300 border border-sky-400/50';
+      } else if (gameState.mode === 'hotseat') {
+        const isP1 = activeId === gameState.p1Country;
+        badgeEl.textContent = isP1 ? 'Игрок 1' : 'Игрок 2';
+        badgeEl.className = isP1
+          ? 'px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-amber-500/20 text-amber-300 border border-amber-500/40'
+          : 'px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-sky-500/20 text-sky-300 border border-sky-500/40';
+      } else {
+        badgeEl.textContent = gameState.scenario === 'ww2' ? 'ВМВ' : 'Новария';
+      }
+
+      // Кнопка капитуляции на верхней панели доступна в ОБОИХ сценариях (пока игрок не в режиме наблюдателя)
+      const hudCapBtn = document.getElementById('hudCapitulateBtn');
+      if (hudCapBtn) {
+        if (!gameState.spectatorMode) {
+          hudCapBtn.classList.remove('hidden');
+        } else {
+          hudCapBtn.classList.add('hidden');
+        }
+      }
+
+      // Индикатор войн / мира
+      const activeWarsCount = Object.keys(gameState.wars).filter(k => k.split('::').includes(activeId)).length;
+      const warsTag = document.getElementById('hudWarsCountTag');
+      if (activeWarsCount > 0) {
+        warsTag.textContent = `Войн: ${activeWarsCount}`;
+        warsTag.className = 'text-[10px] bg-rose-500/25 text-rose-300 px-1.5 py-0.5 rounded font-bold';
+      } else {
+        warsTag.textContent = 'Мир';
+        warsTag.className = 'text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-bold';
+      }
+
+      document.getElementById('hudIdeologyName').textContent = ideo.name;
+      document.getElementById('hudCitiesCount').textContent = `Городов: ${ownedCities.length}`;
+      document.getElementById('hudMoney').textContent = `$${c.money}`;
+      const incEl = document.getElementById('hudMoneyIncome');
+      incEl.textContent = income >= 0 ? `(+$${income})` : `(-$${Math.abs(income)})`;
+      incEl.className = income >= 0 ? 'font-mono-num text-[10px] text-emerald-400' : 'font-mono-num text-[10px] text-rose-400';
+
+      document.getElementById('hudFactories').textContent = `${totalCiv} гр / ${totalMil} воен`;
+      document.getElementById('hudManpower').textContent = `${c.manpower.toFixed(1)}K`;
+      document.getElementById('hudStability').textContent = `${Math.round(c.stability)}%`;
+      document.getElementById('hudPolPower').textContent = `${Math.round(c.polPower)}`;
+
+      const months = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+      document.getElementById('hudDate').textContent = `${months[gameState.monthIndex]} ${gameState.year} • Х${gameState.turn}`;
+
+      const focusTag = document.getElementById('hudActiveFocusTag');
+      if (c.activeFocus) {
+        const fObj = FOCUS_TREE.find(f => f.id === c.activeFocus.id);
+        focusTag.textContent = `${fObj.title} (${c.activeFocus.progress}/${fObj.duration})`;
+      } else {
+        focusTag.textContent = 'Выбрать';
+      }
+    }
+
+    // ==================== ПАНЕЛЬ УПРАВЛЕНИЯ ГОРОДОМ ====================
+    function renderCityPanel() {
+      const panel = document.getElementById('cityPanel');
+      if (!selectedCityId || !gameState) {
+        panel.classList.add('hidden');
+        return;
+      }
+      const city = gameState.cities.find(c => c.id === selectedCityId);
+      if (!city) {
+        panel.classList.add('hidden');
+        return;
+      }
+
+      panel.classList.remove('hidden');
+      const activeId = gameState.activeCountry;
+      const isMine = city.owner === activeId && !gameState.spectatorMode;
+      const ownerObj = gameState.countries[city.owner];
+      const activeCountryObj = gameState.countries[activeId];
+      const ideo = IDEOLOGIES[activeCountryObj.ideology];
+
+      document.getElementById('cpOwnerDot').style.backgroundColor = ownerObj.color;
+      document.getElementById('cpOwnerName').textContent = ownerObj.name;
+      document.getElementById('cpCityName').textContent = city.name;
+      document.getElementById('cpCityRegion').textContent = city.region;
+
+      const capBadge = document.getElementById('cpCapitalBadge');
+      if (city.isCapital) capBadge.classList.remove('hidden');
+      else capBadge.classList.add('hidden');
+
+      const metroNet = getCityMetroNetIncome(city);
+      const cityIncome = Math.round((25 + city.civFactories * 22 + city.milFactories * 10) * (isMine ? ideo.bonuses.industryMult : 1)) + metroNet;
+      const defBonusPct = city.forts * 16 + (city.airSupportBuff ? 25 : 0);
+      const maxAir = city.airfield * 2;
+
+      document.getElementById('cpIncome').textContent = cityIncome >= 0 ? `+$${cityIncome}` : `-$${Math.abs(cityIncome)}`;
+      document.getElementById('cpDefenseBonus').textContent = `+${defBonusPct}%`;
+      document.getElementById('cpAirCap').textContent = `${city.planes} / ${maxAir}`;
+      document.getElementById('cpTotalPower').textContent = isMine ? getCityAttackStrength(city) : getCityDefenseStrength(city);
+
+      document.getElementById('cpInfantryCount').textContent = city.infantry;
+      document.getElementById('cpTanksCount').textContent = city.tanks;
+      document.getElementById('cpPlanesCount').textContent = city.planes;
+
+      const ownArmyEl = document.getElementById('cpOwnArmyActions');
+      const enemyActionsEl = document.getElementById('cpEnemyActions');
+      const buildSec = document.getElementById('cpBuildingSection');
+      const recruitSec = document.getElementById('cpRecruitSection');
+
+      if (isMine) {
+        ownArmyEl.classList.remove('hidden');
+        buildSec.classList.remove('hidden');
+        recruitSec.classList.remove('hidden');
+        enemyActionsEl.classList.add('hidden');
+
+        const moveStatus = document.getElementById('cpMovePoints');
+        if (city.movedThisTurn) {
+          moveStatus.textContent = 'Марш выполнен';
+          moveStatus.className = 'text-[11px] text-slate-500';
+        } else {
+          moveStatus.textContent = 'Готовы к маршу';
+          moveStatus.className = 'text-[11px] text-emerald-400 font-medium';
+        }
+
+        // Соседние города
+        const neighborsList = document.getElementById('cpNeighborsList');
+        neighborsList.innerHTML = '';
+        const neighbors = getNeighborIds(city.id).map(id => gameState.cities.find(c => c.id === id)).filter(Boolean);
+        const hasMovableGround = (city.infantry + city.tanks) > 1;
+
+        neighbors.forEach(nb => {
+          const nbOwner = gameState.countries[nb.owner];
+          const isFriendly = nb.owner === activeId;
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2.5 py-1.5 gap-2';
+
+          if (isFriendly) {
+            row.innerHTML = `
+              <div>
+                <span class="font-bold text-slate-200">${nb.name}</span>
+                <span class="text-[10px] text-emerald-400 ml-1">(Союзный)</span>
+              </div>
+              <button type="button" ${city.movedThisTurn || !hasMovableGround ? 'disabled' : ''} onclick="moveTroops('${city.id}', '${nb.id}')" class="hoi-btn px-2 py-1 rounded bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-500/40 text-emerald-200 text-[10px] font-bold shrink-0">
+                ➡️ Перебросить
+              </button>
+            `;
+          } else {
+            const myAtk = getCityAttackStrength(city);
+            const enemyDef = getCityDefenseStrength(nb);
+            const canAttackNow = !city.movedThisTurn && hasMovableGround && (nb.owner === 'neutral' || isAtWar(activeId, nb.owner));
+            row.innerHTML = `
+              <div>
+                <span class="font-bold text-white">${nb.name}</span>
+                <span class="text-[10px] ml-1" style="color:${nbOwner.lightColor}">(${nbOwner.name} • 🛡️${enemyDef})</span>
+              </div>
+              <button type="button" ${!canAttackNow ? 'disabled' : ''} onclick="attackCity('${city.id}', '${nb.id}')" class="hoi-btn px-2 py-1 rounded bg-rose-600/40 hover:bg-rose-600/60 border border-rose-500/60 text-rose-100 text-[10px] font-bold shrink-0">
+                ⚔️ Штурм (${myAtk})
+              </button>
+            `;
+          }
+          neighborsList.appendChild(row);
+        });
+
+        // Авиамиссии
+        const airStatus = document.getElementById('cpAirStatus');
+        const btnSup = document.getElementById('btnAirSupport');
+        const btnBomb = document.getElementById('btnAirBomb');
+        if (city.planes <= 0) {
+          airStatus.textContent = 'Нет эскадрилий';
+          btnSup.disabled = true;
+          btnBomb.disabled = true;
+        } else if (city.airUsedThisTurn) {
+          airStatus.textContent = 'Вылет выполнен';
+          btnSup.disabled = true;
+          btnBomb.disabled = true;
+        } else {
+          airStatus.textContent = `Эскадрилий: ${city.planes}`;
+          btnSup.disabled = false;
+          btnBomb.disabled = false;
+        }
+
+        // Строительство зданий
+        const buildDiscount = activeCountryObj.ideology === 'natsynd' ? 0.8 : 1.0;
+        const buildings = [
+          {
+            key: 'civFactories',
+            name: 'Гражданский завод',
+            level: city.civFactories,
+            max: 5,
+            cost: Math.round(180 * buildDiscount),
+            desc: '+$22/ход дохода и +1 слот безубыточного метро'
+          },
+          {
+            key: 'milFactories',
+            name: 'Военный завод',
+            level: city.milFactories,
+            max: 5,
+            cost: Math.round(200 * buildDiscount),
+            desc: 'Ускоряет выпуск техники и +$10/ход'
+          },
+          {
+            key: 'forts',
+            name: 'Укрепления и ДОТы',
+            level: city.forts,
+            max: 4,
+            cost: 140,
+            desc: '+16% к защите гарнизона города'
+          },
+          {
+            key: 'airfield',
+            name: 'Военный аэродром',
+            level: city.airfield,
+            max: 3,
+            cost: 170,
+            desc: '+2 слота под штурмовую авиацию'
+          }
+        ];
+
+        const buildingsList = document.getElementById('cpBuildingsList');
+        buildingsList.innerHTML = '';
+        buildings.forEach(b => {
+          const isMax = b.level >= b.max;
+          const canAfford = activeCountryObj.money >= b.cost;
+          const item = document.createElement('div');
+          item.className = 'flex items-center justify-between bg-slate-950/90 border border-slate-800 rounded-lg p-2 gap-2';
+          item.innerHTML = `
+            <div>
+              <div class="font-bold text-slate-200">${b.name} <span class="text-amber-400 font-mono-num">[${b.level}/${b.max}]</span></div>
+              <div class="text-[10px] text-slate-400">${b.desc}</div>
+            </div>
+            <button type="button" ${isMax || !canAfford ? 'disabled' : ''} onclick="buildStructure('${city.id}', '${b.key}', ${b.cost})" class="hoi-btn px-2.5 py-1.5 rounded bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/50 text-amber-200 font-mono-num font-bold text-[11px] shrink-0">
+              ${isMax ? 'МАКС' : `$${b.cost}`}
+            </button>
+          `;
+          buildingsList.appendChild(item);
+        });
+
+        // Система веток метро (ТОЛЬКО в сценарии «Новария»)
+        if (gameState.scenario === 'novaria') {
+          const metroCount = city.metro || 0;
+          const civCount = city.civFactories || 0;
+          const covered = Math.min(metroCount, civCount);
+          const excess = Math.max(0, metroCount - civCount);
+          const netMetro = (covered - excess) * 10;
+          const netLabel = netMetro >= 0
+            ? `<span class="text-emerald-400 font-mono-num">+${netMetro} монет/ход</span>`
+            : `<span class="text-rose-400 font-mono-num">${netMetro} монет/ход (дефицит заводов!)</span>`;
+          const canBuildMetro = activeCountryObj.money >= 150;
+
+          const metroItem = document.createElement('div');
+          metroItem.className = 'flex flex-col gap-2 bg-sky-950/40 border border-sky-500/45 rounded-lg p-2.5';
+          metroItem.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-sky-200 flex items-center gap-1.5 flex-wrap">
+                  <span>🚇 Метрополитен</span>
+                  <span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-mono-num text-[10px]">${metroCount} вет. / ${civCount} гр. зав.</span>
+                </div>
+                <div class="text-[10px] text-slate-300 mt-0.5">Баланс метро: ${netLabel}</div>
+                <div class="text-[9.5px] text-slate-400">До ${civCount} вет. дают +10, сверх лимита — по -10/ход</div>
+              </div>
+              <button type="button" ${!canBuildMetro ? 'disabled' : ''} onclick="buildMetroLine('${city.id}')" class="hoi-btn px-2.5 py-1.5 rounded bg-sky-500/25 hover:bg-sky-500/45 border border-sky-400/60 text-sky-100 font-mono-num font-bold text-[10px] shrink-0 text-center">
+                + Ветка метро<br/>(150 монет)
+              </button>
+            </div>
+            ${metroCount > 0 ? `
+              <button type="button" onclick="closeMetroLine('${city.id}')" class="hoi-btn w-full py-1.5 px-2 rounded bg-slate-800/95 hover:bg-rose-950/70 border border-slate-600 hover:border-rose-500/50 text-slate-200 hover:text-rose-200 font-semibold text-[10px] text-center">
+                🚫 Закрыть ветку метро (Бесплатно)
+              </button>
+            ` : ''}
+          `;
+          buildingsList.appendChild(metroItem);
+        }
+
+        // Найм войск
+        const disc = ideo.bonuses.recruitDiscount || 1.0;
+        const milBonus = Math.max(0.75, 1 - totalMilFactories(activeId) * 0.02);
+        const units = [
+          {
+            type: 'infantry',
+            icon: '🪖',
+            name: 'Пехотная дивизия',
+            cost: Math.round(120 * disc * milBonus),
+            mp: 5,
+            desc: 'Сила: 20 • Основа обороны',
+            disabledReason: ''
+          },
+          {
+            type: 'tanks',
+            icon: '🛡️',
+            name: 'Танковая бригада',
+            cost: Math.round(260 * disc * milBonus),
+            mp: 4,
+            desc: 'Сила: 48 • Высокая ударная мощь',
+            disabledReason: ''
+          },
+          {
+            type: 'planes',
+            icon: '✈️',
+            name: 'Штурмовая авиация',
+            cost: Math.round(240 * disc * milBonus),
+            mp: 3,
+            desc: 'Сила: 28 • Авиаудары и поддержка',
+            disabledReason: city.planes >= maxAir ? 'Нужен аэродром' : ''
+          }
+        ];
+
+        const recruitList = document.getElementById('cpRecruitList');
+        recruitList.innerHTML = '';
+        units.forEach(u => {
+          const canBuy = activeCountryObj.money >= u.cost && activeCountryObj.manpower >= u.mp && !u.disabledReason;
+          const item = document.createElement('div');
+          item.className = 'flex items-center justify-between bg-slate-950/90 border border-slate-800 rounded-lg p-2 gap-2';
+          item.innerHTML = `
+            <div>
+              <div class="font-bold text-slate-200">${u.icon} ${u.name}</div>
+              <div class="text-[10px] text-slate-400">${u.desc} • <span class="text-sky-400">-${u.mp}K люд.</span></div>
+            </div>
+            <button type="button" ${!canBuy ? 'disabled' : ''} onclick="recruitUnit('${city.id}', '${u.type}', ${u.cost}, ${u.mp})" class="hoi-btn px-2.5 py-1.5 rounded bg-sky-500/20 hover:bg-sky-500/35 border border-sky-500/50 text-sky-200 font-mono-num font-bold text-[11px] shrink-0">
+              ${u.disabledReason ? u.disabledReason : `$${u.cost}`}
+            </button>
+          `;
+          recruitList.appendChild(item);
+        });
+
+      } else {
+        // Чужой или нейтральный город
+        ownArmyEl.classList.add('hidden');
+        buildSec.classList.add('hidden');
+        recruitSec.classList.add('hidden');
+        enemyActionsEl.classList.remove('hidden');
+
+        const diploBanner = document.getElementById('cpDiploStatusBanner');
+        const diploStatusText = document.getElementById('cpDiploStatusText');
+        const quickDiploBtn = document.getElementById('cpQuickDiploBtn');
+        const warActive = isAtWar(activeId, city.owner);
+
+        if (gameState.spectatorMode) {
+          diploBanner.className = 'p-2.5 rounded-lg bg-sky-950/40 border border-sky-500/40 text-sky-200 text-[11px] flex items-center justify-between gap-2';
+          diploStatusText.textContent = '👁️ Режим наблюдателя за миром';
+          quickDiploBtn.classList.add('hidden');
+        } else if (city.owner === 'neutral') {
+          diploBanner.className = 'p-2.5 rounded-lg bg-slate-900/90 border border-slate-700 text-slate-300 text-[11px] flex items-center justify-between gap-2';
+          diploStatusText.textContent = 'Ничейная / нейтральная территория';
+          quickDiploBtn.classList.add('hidden');
+        } else if (warActive) {
+          diploBanner.className = 'p-2.5 rounded-lg bg-rose-950/50 border border-rose-500/40 text-rose-200 text-[11px] flex items-center justify-between gap-2';
+          diploStatusText.textContent = `⚔️ Война с ${ownerObj.name}`;
+          quickDiploBtn.classList.remove('hidden');
+          quickDiploBtn.disabled = activeCountryObj.polPower < 10;
+          quickDiploBtn.className = 'hoi-btn px-2 py-1 rounded text-[10px] font-extrabold shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white';
+          quickDiploBtn.textContent = '🕊️ Мир (-10 🏛️)';
+        } else {
+          diploBanner.className = 'p-2.5 rounded-lg bg-emerald-950/40 border border-emerald-500/35 text-emerald-200 text-[11px] flex items-center justify-between gap-2';
+          diploStatusText.textContent = `🕊️ Мир с ${ownerObj.name}`;
+          quickDiploBtn.classList.remove('hidden');
+          quickDiploBtn.disabled = activeCountryObj.polPower < 15;
+          quickDiploBtn.className = 'hoi-btn px-2 py-1 rounded text-[10px] font-extrabold shrink-0 bg-rose-600 hover:bg-rose-500 text-white';
+          quickDiploBtn.textContent = '⚔️ Война (-15 🏛️)';
+        }
+
+        const attackFromList = document.getElementById('cpAttackFromList');
+        attackFromList.innerHTML = '';
+        if (gameState.spectatorMode) return;
+
+        const myAdjacent = getNeighborIds(city.id)
+          .map(id => gameState.cities.find(c => c.id === id))
+          .filter(c => c && c.owner === activeId);
+
+        if (myAdjacent.length === 0) {
+          attackFromList.innerHTML = `<div class="text-[11px] text-slate-400">Нет ваших соседних городов для прямой сухопутной атаки.</div>`;
+        } else {
+          myAdjacent.forEach(src => {
+            const canAttack = !src.movedThisTurn && (src.infantry + src.tanks) > 1 && (city.owner === 'neutral' || warActive);
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between bg-slate-950/90 border border-slate-800 rounded-lg px-2.5 py-2 gap-2';
+            row.innerHTML = `
+              <div>
+                <div class="font-bold text-slate-200">Плацдарм: ${src.name}</div>
+                <div class="text-[10px] text-slate-400">Сила удара: ${getCityAttackStrength(src)}${city.owner !== 'neutral' && !warActive ? ' • <span class="text-amber-400">Нужна война</span>' : ''}</div>
+              </div>
+              <button type="button" ${!canAttack ? 'disabled' : ''} onclick="attackCity('${src.id}', '${city.id}')" class="hoi-btn px-2.5 py-1.5 rounded bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold shrink-0">
+                ⚔️ Атаковать
+              </button>
+            `;
+            attackFromList.appendChild(row);
+          });
+        }
+      }
+    }
+
+    function closeCityPanel() {
+      selectedCityId = null;
+      cancelActionMode();
+      renderCityPanel();
+    }
+
+    // ==================== ДЕЙСТВИЯ: СТРОИТЕЛЬСТВО, МЕТРО, НАЙМ, МАРШ, АВИАЦИЯ ====================
+    function buildStructure(cityId, key, cost) {
+      const activeId = gameState.activeCountry;
+      const country = gameState.countries[activeId];
+      const city = gameState.cities.find(c => c.id === cityId);
+      if (!city || city.owner !== activeId || country.money < cost) return;
+
+      country.money -= cost;
+      city[key] += 1;
+      playSfx('build');
+      const labels = {
+        civFactories: 'Гражданский завод',
+        milFactories: 'Военный завод',
+        forts: 'Укрепления',
+        airfield: 'Аэродром'
+      };
+      addLog(`🏗️ В городе ${city.name} построен объект: ${labels[key]}.`, 'info');
+      updateHUD();
+      renderCityPanel();
+    }
+
+    function buildMetroLine(cityId) {
+      if (!gameState || gameState.scenario !== 'novaria') return;
+      const activeId = gameState.activeCountry;
+      const country = gameState.countries[activeId];
+      const city = gameState.cities.find(c => c.id === cityId);
+      const cost = 150;
+      if (!city || city.owner !== activeId || country.money < cost) return;
+
+      country.money -= cost;
+      city.metro = (city.metro || 0) + 1;
+      const net = getCityMetroNetIncome(city);
+      playSfx('build');
+      addLog(`🚇 В городе ${city.name} открыта ветка метро (веток: ${city.metro}, баланс метро: ${net >= 0 ? '+' + net : net} монет/ход).`, net >= 0 ? 'gold' : 'warn');
+      updateHUD();
+      renderCityPanel();
+    }
+
+    function closeMetroLine(cityId) {
+      if (!gameState || gameState.scenario !== 'novaria') return;
+      const activeId = gameState.activeCountry;
+      const city = gameState.cities.find(c => c.id === cityId);
+      if (!city || city.owner !== activeId || (city.metro || 0) <= 0) return;
+
+      city.metro -= 1;
+      const net = getCityMetroNetIncome(city);
+      playSfx('click');
+      addLog(`🚫 В городе ${city.name} закрыта ветка метро (бесплатно). Осталось веток: ${city.metro}, баланс: ${net >= 0 ? '+' + net : net} монет/ход.`, 'info');
+      updateHUD();
+      renderCityPanel();
+    }
+
+    function recruitUnit(cityId, type, cost, mp) {
+      const activeId = gameState.activeCountry;
+      const country = gameState.countries[activeId];
+      const city = gameState.cities.find(c => c.id === cityId);
+      if (!city || city.owner !== activeId || country.money < cost || country.manpower < mp) return;
+
+      country.money -= cost;
+      country.manpower = Math.max(0, country.manpower - mp);
+      city[type] += 1;
+      playSfx('build');
+      const names = { infantry: 'Пехотная дивизия', tanks: 'Танковая бригада', planes: 'Штурмовая эскадрилья' };
+      addLog(`🎖️ В городе ${city.name} сформирована: ${names[type]}.`, 'info');
+      updateHUD();
+      renderCityPanel();
+    }
+
+    function moveTroops(fromId, toId) {
+      const activeId = gameState.activeCountry;
+      const fromCity = gameState.cities.find(c => c.id === fromId);
+      const toCity = gameState.cities.find(c => c.id === toId);
+      if (!fromCity || !toCity || fromCity.owner !== activeId || toCity.owner !== activeId || fromCity.movedThisTurn) return;
+
+      let movedInf = Math.floor(fromCity.infantry / 2);
+      let movedTanks = Math.floor(fromCity.tanks / 2);
+      if (movedInf === 0 && fromCity.infantry > 1) movedInf = 1;
+      if (movedTanks === 0 && fromCity.tanks > 0 && (fromCity.infantry + fromCity.tanks) > 1) movedTanks = 1;
+      if (movedInf + movedTanks === 0) return;
+
+      fromCity.infantry -= movedInf;
+      fromCity.tanks -= movedTanks;
+      toCity.infantry += movedInf;
+      toCity.tanks += movedTanks;
+      fromCity.movedThisTurn = true;
+
+      spawnVisualEffect('march', fromCity, toCity, gameState.countries[activeId].color);
+      playSfx('march');
+      addLog(`➡️ Переброска войск: ${movedInf} пех. и ${movedTanks} танк. из ${fromCity.name} в ${toCity.name}.`, 'info');
+      renderCityPanel();
+    }
+
+    function activateAirMission(type) {
+      if (!selectedCityId) return;
+      const city = gameState.cities.find(c => c.id === selectedCityId);
+      if (!city || city.planes <= 0 || city.airUsedThisTurn) return;
+
+      airMissionMode = { type, fromCityId: city.id };
+      const banner = document.getElementById('actionModeBanner');
+      const text = document.getElementById('actionModeText');
+      banner.classList.remove('hidden');
+      text.textContent = type === 'support'
+        ? `🎯 Выберите свой город в радиусе ВВС для поддержки с воздуха (${city.name})`
+        : `💣 Выберите вражеский город в радиусе ВВС для бомбардировки заводов (${city.name})`;
+      playSfx('click');
+    }
+
+    function cancelActionMode() {
+      airMissionMode = null;
+      document.getElementById('actionModeBanner').classList.add('hidden');
+    }
+
+    function getAirRangeCities(fromCity) {
+      const maxDist = 175 + fromCity.airfield * 85;
+      return gameState.cities.filter(c => Math.hypot(c.x - fromCity.x, c.y - fromCity.y) <= maxDist);
+    }
+
+    function executeAirMission(targetCity) {
+      if (!airMissionMode) return;
+      const fromCity = gameState.cities.find(c => c.id === airMissionMode.fromCityId);
+      if (!fromCity) {
+        cancelActionMode();
+        return;
+      }
+
+      const inRange = getAirRangeCities(fromCity).some(c => c.id === targetCity.id);
+      if (!inRange) {
+        addLog(`⚠️ Цель ${targetCity.name} вне радиуса действия аэродрома ${fromCity.name}!`, 'warn');
+        return;
+      }
+
+      const activeId = gameState.activeCountry;
+      if (airMissionMode.type === 'support') {
+        if (targetCity.owner !== activeId) {
+          addLog(`⚠️ Поддержку с воздуха можно назначить только на свой город.`, 'warn');
+          return;
+        }
+        targetCity.airSupportBuff = true;
+        fromCity.airUsedThisTurn = true;
+        spawnVisualEffect('air', fromCity, targetCity, '#38bdf8');
+        playSfx('air');
+        addLog(`✈️ Эскадрильи из ${fromCity.name} обеспечивают поддержку с воздуха в городе ${targetCity.name} (+25% к мощи)!`, 'gold');
+      } else if (airMissionMode.type === 'bomb') {
+        if (targetCity.owner === activeId) {
+          addLog(`⚠️ Нельзя бомбить собственный город!`, 'warn');
+          return;
+        }
+        if (targetCity.owner !== 'neutral' && !isAtWar(activeId, targetCity.owner)) {
+          addLog(`🕊️ Между ${gameState.countries[activeId].name} и ${gameState.countries[targetCity.owner].name} мир! Бомбардировки запрещены.`, 'warn');
+          cancelActionMode();
+          return;
+        }
+        fromCity.airUsedThisTurn = true;
+        const owner = gameState.countries[activeId];
+        const ideo = IDEOLOGIES[owner.ideology];
+        const airPower = fromCity.planes * (ideo.bonuses.airAttackMult || 1) * (1 + (owner.airBonus || 0));
+
+        let damageDesc = '';
+        if (targetCity.milFactories > 0 && Math.random() < 0.55) {
+          targetCity.milFactories -= 1;
+          damageDesc = 'уничтожен 1 военный завод';
+        } else if (targetCity.civFactories > 0) {
+          targetCity.civFactories -= 1;
+          damageDesc = 'разрушен 1 гражданский завод';
+        } else if (targetCity.forts > 0) {
+          targetCity.forts -= 1;
+          damageDesc = 'повреждены укрепления';
+        } else {
+          damageDesc = 'нанесён удар по гарнизону';
+        }
+        if (airPower >= 2.2 && targetCity.infantry > 1) {
+          targetCity.infantry -= 1;
+          damageDesc += ' и подавлена 1 пехотная дивизия';
+        }
+
+        spawnVisualEffect('bomb', fromCity, targetCity, '#f43f5e');
+        playSfx('air');
+        addLog(`💣 Авианалёт из ${fromCity.name} по ${targetCity.name}: ${damageDesc}!`, 'combat');
+      }
+
+      cancelActionMode();
+      updateHUD();
+      renderCityPanel();
+    }
+
+    // ==================== БОЕВАЯ СИСТЕМА (ШТУРМ ГОРОДА) ====================
+    function attackCity(fromId, toId, isSilentAI = false) {
+      const fromCity = gameState.cities.find(c => c.id === fromId);
+      const toCity = gameState.cities.find(c => c.id === toId);
+      if (!fromCity || !toCity || fromCity.owner === toCity.owner || fromCity.movedThisTurn) return;
+
+      if (toCity.owner !== 'neutral' && !isAtWar(fromCity.owner, toCity.owner)) {
+        if (!isSilentAI) {
+          addLog(`🕊️ Между ${gameState.countries[fromCity.owner].name} и ${gameState.countries[toCity.owner].name} установлен мир. Нажмите «Начать войну», чтобы атаковать ${toCity.name}.`, 'warn');
+        }
+        return;
+      }
+
+      const attackerCountry = gameState.countries[fromCity.owner];
+      const defenderCountry = gameState.countries[toCity.owner];
+
+      const atkPower = getCityAttackStrength(fromCity);
+      const defPower = getCityDefenseStrength(toCity);
+
+      const rollAtk = atkPower * (0.9 + Math.random() * 0.2);
+      const rollDef = defPower * (0.9 + Math.random() * 0.2);
+
+      fromCity.movedThisTurn = true;
+      fromCity.airSupportBuff = false;
+      toCity.airSupportBuff = false;
+
+      spawnVisualEffect('attack', fromCity, toCity, attackerCountry.color);
+
+      const isHumanInvolved =
+        fromCity.owner === gameState.p1Country ||
+        toCity.owner === gameState.p1Country ||
+        fromCity.owner === gameState.p2Country ||
+        toCity.owner === gameState.p2Country;
+
+      if (rollAtk > rollDef) {
+        const prevOwnerName = defenderCountry.name;
+        const moveInf = Math.max(1, Math.ceil(fromCity.infantry * 0.6));
+        const moveTanks = Math.ceil(fromCity.tanks * 0.6);
+
+        const atkLossInf = rollDef > atkPower * 0.65 ? 1 : 0;
+        fromCity.infantry = Math.max(1, fromCity.infantry - moveInf - atkLossInf);
+        fromCity.tanks = Math.max(0, fromCity.tanks - moveTanks);
+
+        toCity.owner = fromCity.owner;
+        toCity.infantry = Math.max(1, moveInf);
+        toCity.tanks = moveTanks;
+        toCity.planes = 0;
+        toCity.forts = Math.max(0, toCity.forts - 1);
+        toCity.movedThisTurn = true;
+
+        attackerCountry.money += 120;
+        attackerCountry.stability = Math.min(100, attackerCountry.stability + 2);
+        defenderCountry.stability = Math.max(10, defenderCountry.stability - 4);
+
+        const summary = `Войска державы <b>${attackerCountry.name}</b> заняли город <b>${toCity.name}</b> (ранее: ${prevOwnerName})!<br/>• Сила удара: <b>${Math.round(rollAtk)}</b> против обороны <b>${Math.round(rollDef)}</b><br/>• Трофеи за захват: <b>+$120</b> в казну.`;
+        addLog(`⚔️ ПОБЕДА! ${attackerCountry.name} захватывает ${toCity.name} у ${prevOwnerName}!`, 'combat');
+
+        if (!isSilentAI && isHumanInvolved) {
+          playSfx('victory');
+          showCombatModal('🏆 Город захвачен!', summary);
+        }
+        checkAutoCapitulation();
+        checkVictoryCondition();
+      } else {
+        if (fromCity.infantry > 1) fromCity.infantry -= 1;
+        if (toCity.infantry > 1 && rollAtk > defPower * 0.6) toCity.infantry -= 1;
+
+        attackerCountry.stability = Math.max(10, attackerCountry.stability - 2);
+        defenderCountry.stability = Math.min(100, defenderCountry.stability + 2);
+
+        const summary = `Штурм города <b>${toCity.name}</b> (${defenderCountry.name}) силами <b>${attackerCountry.name}</b> отбит!<br/>• Сила удара: <b>${Math.round(rollAtk)}</b> против обороны <b>${Math.round(rollDef)}</b><br/>• Наступающие понесли потери и отступили.`;
+        addLog(`🛡️ Оборона ${toCity.name} (${defenderCountry.name}) отбила атаку из ${fromCity.name}!`, 'combat');
+
+        if (!isSilentAI && isHumanInvolved) {
+          playSfx('defeat');
+          showCombatModal('🛡️ Атака отбита', summary);
+        }
+      }
+
+      updateHUD();
+      renderCityPanel();
+    }
+
+    function showCombatModal(title, htmlBody) {
+      document.getElementById('combatModalTitle').textContent = title;
+      document.getElementById('combatModalBody').innerHTML = htmlBody;
+      document.getElementById('combatModal').classList.remove('hidden');
+    }
+
+    function closeCombatModal() {
+      document.getElementById('combatModal').classList.add('hidden');
+    }
+
+    // ==================== КАПИТУЛЯЦИЯ И РЕЖИМ НАБЛЮДАТЕЛЯ (ОБА СЦЕНАРИЯ) ====================
+    function checkAutoCapitulation() {
+      if (!gameState || gameState.spectatorMode || gameState.capitulated) return;
+      const playerId = gameState.activeCountry;
+      const ownedCities = gameState.cities.filter(c => c.owner === playerId);
+      if (ownedCities.length === 0) {
+        triggerCapitulationModal(
+          `Держава <b>${gameState.countries[playerId].name}</b> потеряла свой последний город и вынуждена подписать безоговорочную капитуляцию.`
+        );
+      }
+    }
+
+    function capitulatePlayer() {
+      if (!gameState || gameState.spectatorMode) return;
+      const playerId = gameState.activeCountry;
+      const playerCountry = gameState.countries[playerId];
+
+      document.getElementById('diploModal').classList.add('hidden');
+
+      let releasedCount = 0;
+      gameState.cities.forEach(city => {
+        if (city.owner === playerId) {
+          city.owner = 'neutral';
+          city.isCapital = false;
+          city.infantry = 1;
+          city.tanks = 0;
+          city.planes = 0;
+          city.forts = 0;
+          city.airSupportBuff = false;
+          releasedCount++;
+        }
+      });
+
+      Object.keys(gameState.wars).forEach(pairKey => {
+        if (pairKey.split('::').includes(playerId)) {
+          delete gameState.wars[pairKey];
+        }
+      });
+
+      cancelActionMode();
+      playSfx('defeat');
+      addLog(`🏳️ КАПИТУЛЯЦИЯ! Держава ${playerCountry.name} сложила оружие. Все ${releasedCount} городов стали ничейными!`, 'combat');
+      updateHUD();
+      renderCityPanel();
+
+      triggerCapitulationModal(
+        `Держава <b>${playerCountry.name}</b> объявила о капитуляции! Все ваши города (<b>${releasedCount}</b>) стали <b>ничейными</b>, и любая соседняя страна теперь может занять их.`
+      );
+    }
+
+    function triggerCapitulationModal(summaryHtml) {
+      if (!gameState) return;
+      gameState.capitulated = true;
+      if (autoPlayInterval) toggleAutoPlay();
+      document.getElementById('combatModal').classList.add('hidden');
+      const tag = document.getElementById('capitulationScenarioTag');
+      if (tag) {
+        tag.textContent = gameState.scenario === 'ww2' ? 'Сценарий: Европа — Вторая мировая' : 'Сценарий: Новария';
+      }
+      document.getElementById('capitulationSummary').innerHTML = summaryHtml;
+      document.getElementById('capitulationModal').classList.remove('hidden');
+    }
+
+    function enterSpectatorMode() {
+      if (!gameState) return;
+      gameState.spectatorMode = true;
+      document.getElementById('capitulationModal').classList.add('hidden');
+      document.getElementById('spectatorBanner').classList.remove('hidden');
+      cancelActionMode();
+      playSfx('click');
+      addLog('👁️ Вы перешли в режим наблюдателя за миром. Нажимайте «Ход», чтобы наблюдать за развитием стран.', 'gold');
+      updateHUD();
+      renderCityPanel();
+    }
+
+    function restartCurrentCampaign() {
+      if (autoPlayInterval) toggleAutoPlay();
+      document.getElementById('capitulationModal').classList.add('hidden');
+      document.getElementById('spectatorBanner').classList.add('hidden');
+      startGame();
+    }
+
+    function returnToMainMenu() {
+      if (autoPlayInterval) toggleAutoPlay();
+      cancelActionMode();
+      document.getElementById('capitulationModal').classList.add('hidden');
+      document.getElementById('spectatorBanner').classList.add('hidden');
+      document.getElementById('diploModal').classList.add('hidden');
+      document.getElementById('focusModal').classList.add('hidden');
+      document.getElementById('combatModal').classList.add('hidden');
+      selectedCityId = null;
+      gameState = null;
+      renderCityPanel();
+      renderSetupScreen();
+      document.getElementById('setupModal').classList.remove('hidden');
+      playSfx('click');
+    }
+
+    function checkVictoryCondition() {
+      if (!gameState || gameState.spectatorMode) return;
+      const catalog = getActiveCountriesCatalog();
+      const totalCities = gameState.cities.length;
+      Object.values(catalog).forEach(c => {
+        const owned = gameState.cities.filter(city => city.owner === c.id).length;
+        if (owned >= Math.ceil(totalCities * 0.68)) {
+          if (autoPlayInterval) toggleAutoPlay();
+          showCombatModal(
+            '👑 ГЕГЕМОНИЯ В ЕВРОПЕ!',
+            `Держава <b>${c.name}</b> установила контроль над <b>${owned} из ${totalCities}</b> ключевых городов Европы и одержала полную победу!`
+          );
+        }
+      });
+    }
+
+    // ==================== ФОКУСЫ И СМЕНА ИДЕОЛОГИИ ====================
+    function toggleFocusModal() {
+      const modal = document.getElementById('focusModal');
+      if (modal.classList.contains('hidden')) {
+        renderFocusModal();
+        modal.classList.remove('hidden');
+        playSfx('click');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    function renderFocusModal() {
+      if (!gameState) return;
+      const activeId = gameState.activeCountry;
+      const c = gameState.countries[activeId];
+
+      document.getElementById('focusTreeTitle').textContent = `Национальные фокусы: ${c.name}`;
+      document.getElementById('focusModalPolPower').textContent = `Доступно: ${Math.round(c.polPower)} 🏛️`;
+
+      const activeNameEl = document.getElementById('activeFocusName');
+      const progTextEl = document.getElementById('activeFocusProgressText');
+      const progBarEl = document.getElementById('activeFocusProgressBar');
+
+      if (c.activeFocus) {
+        const fObj = FOCUS_TREE.find(f => f.id === c.activeFocus.id);
+        activeNameEl.textContent = `${fObj.title} (${fObj.branch})`;
+        progTextEl.textContent = `${c.activeFocus.progress} / ${fObj.duration} ходов`;
+        progBarEl.style.width = `${Math.round((c.activeFocus.progress / fObj.duration) * 100)}%`;
+      } else {
+        activeNameEl.textContent = 'Не выбран — выберите фокус ниже';
+        progTextEl.textContent = '0 / 0 ходов';
+        progBarEl.style.width = '0%';
+      }
+
+      const grid = document.getElementById('focusGrid');
+      grid.innerHTML = '';
+      FOCUS_TREE.forEach(f => {
+        const isDone = c.completedFocuses.includes(f.id);
+        const isCurrent = c.activeFocus && c.activeFocus.id === f.id;
+        const canStart = !isDone && !c.activeFocus && c.polPower >= f.costPP;
+
+        const card = document.createElement('div');
+        card.className = `p-3.5 rounded-xl border flex flex-col justify-between gap-2.5 ${
+          isDone
+            ? 'bg-emerald-950/30 border-emerald-500/40'
+            : isCurrent
+            ? 'bg-amber-950/30 border-amber-400 active-focus-glow'
+            : 'bg-slate-900/90 border-slate-700/80'
+        }`;
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">${f.branch}</span>
+              <span class="font-mono-num text-[11px] text-slate-400">⏱ ${f.duration} хода • ${f.costPP} 🏛️</span>
+            </div>
+            <div class="font-bold text-sm text-white">${f.title}</div>
+            <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">${f.desc}</p>
+          </div>
+          <div>
+            ${
+              isDone
+                ? '<div class="w-full py-1.5 text-center rounded-lg bg-emerald-500/20 text-emerald-300 font-bold text-[11px]">✓ Выполнено</div>'
+                : isCurrent
+                ? '<div class="w-full py-1.5 text-center rounded-lg bg-amber-500/20 text-amber-300 font-bold text-[11px]">⏳ В процессе выполнения...</div>'
+                : `<button type="button" ${!canStart ? 'disabled' : ''} onclick="selectNationalFocus('${f.id}')" class="hoi-btn w-full py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px]">Принять фокус (-${f.costPP} 🏛️)</button>`
+            }
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      const switchGrid = document.getElementById('switchIdeologyGrid');
+      switchGrid.innerHTML = '';
+      Object.values(IDEOLOGIES).forEach(ideo => {
+        const isCurrent = c.ideology === ideo.id;
+        const canSwitch = !isCurrent && c.polPower >= 50;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.disabled = !canSwitch;
+        card.className = `hoi-btn text-left p-2.5 rounded-xl border ${
+          isCurrent
+            ? 'bg-purple-950/40 border-purple-400'
+            : 'bg-slate-900 border-slate-800 hover:border-slate-600'
+        }`;
+        card.onclick = () => switchIdeology(ideo.id);
+        card.innerHTML = `
+          <div class="font-bold text-xs text-white flex items-center justify-between">
+            <span>${ideo.name}</span>
+            ${isCurrent ? '<span class="text-[10px] text-purple-300">Текущая</span>' : ''}
+          </div>
+          <div class="text-[10px] text-slate-400 mt-1">${ideo.desc}</div>
+        `;
+        switchGrid.appendChild(card);
+      });
+    }
+
+    function selectNationalFocus(focusId) {
+      const activeId = gameState.activeCountry;
+      const c = gameState.countries[activeId];
+      const f = FOCUS_TREE.find(item => item.id === focusId);
+      if (!f || c.activeFocus || c.completedFocuses.includes(focusId) || c.polPower < f.costPP) return;
+
+      c.polPower -= f.costPP;
+      c.activeFocus = { id: focusId, progress: 0 };
+      playSfx('build');
+      addLog(`📜 Начат национальный фокус: «${f.title}» (${f.duration} хода).`, 'gold');
+      updateHUD();
+      renderFocusModal();
+    }
+
+    function switchIdeology(newIdeoId) {
+      const activeId = gameState.activeCountry;
+      const c = gameState.countries[activeId];
+      if (c.ideology === newIdeoId || c.polPower < 50) return;
+
+      c.polPower -= 50;
+      c.ideology = newIdeoId;
+      c.stability = Math.max(20, Math.min(100, c.stability + IDEOLOGIES[newIdeoId].bonuses.stabilityBase));
+      playSfx('victory');
+      addLog(`🏛️ В державе ${c.name} провозглашён новый курс: ${IDEOLOGIES[newIdeoId].name}!`, 'gold');
+      updateHUD();
+      renderCityPanel();
+      renderFocusModal();
+    }
+
+    // ==================== ХОД ИГРЫ И ИИ ====================
+    function advanceTurn() {
+      if (!gameState) return;
+      cancelActionMode();
+
+      if (gameState.mode === 'hotseat' && !gameState.spectatorMode && gameState.activeCountry === gameState.p1Country) {
+        gameState.activeCountry = gameState.p2Country;
+        const p2Cap = gameState.cities.find(c => c.id === gameState.countries[gameState.activeCountry].capital && c.owner === gameState.activeCountry)
+          || gameState.cities.find(c => c.owner === gameState.activeCountry);
+        selectedCityId = p2Cap ? p2Cap.id : null;
+        centerOnCountry(gameState.activeCountry);
+        playSfx('click');
+        addLog(`🔄 Передача хода: командует Игрок 2 (${gameState.countries[gameState.activeCountry].name}).`, 'gold');
+        updateHUD();
+        renderCityPanel();
+        return;
+      }
+
+      runAITurns();
+
+      Object.keys(getActiveCountriesCatalog()).forEach(cId => {
+        const c = gameState.countries[cId];
+        const owned = gameState.cities.filter(city => city.owner === cId);
+        if (owned.length === 0) return;
+
+        const inc = getCountryIncome(cId);
+        c.money = Math.max(0, c.money + inc);
+        const mpGain = (owned.length * 1.5) * (c.ideology === 'authoritarian' ? 1.2 : 1.0);
+        c.manpower = Math.min(250, c.manpower + mpGain);
+        const ppGain = 10 + (c.ideology === 'authoritarian' ? 3 : 0);
+        c.polPower += ppGain;
+
+        if (c.activeFocus) {
+          c.activeFocus.progress += 1;
+          const fObj = FOCUS_TREE.find(f => f.id === c.activeFocus.id);
+          if (fObj && c.activeFocus.progress >= fObj.duration) {
+            fObj.effect(gameState, cId);
+            c.completedFocuses.push(fObj.id);
+            c.activeFocus = null;
+            if (cId === gameState.p1Country || cId === gameState.p2Country) {
+              addLog(`✨ Фокус «${fObj.title}» для ${c.name} успешно завершён!`, 'gold');
+            }
+          }
+        }
+      });
+
+      gameState.cities.forEach(city => {
+        city.movedThisTurn = false;
+        city.airUsedThisTurn = false;
+        city.airSupportBuff = false;
+      });
+
+      gameState.turn += 1;
+      gameState.monthIndex += 1;
+      if (gameState.monthIndex >= 12) {
+        gameState.monthIndex = 0;
+        gameState.year += 1;
+      }
+
+      gameState.activeCountry = gameState.p1Country;
+      if (gameState.mode === 'hotseat') {
+        const p1Cap = gameState.cities.find(c => c.id === gameState.countries[gameState.activeCountry].capital && c.owner === gameState.activeCountry)
+          || gameState.cities.find(c => c.owner === gameState.activeCountry);
+        selectedCityId = p1Cap ? p1Cap.id : null;
+        centerOnCountry(gameState.activeCountry);
+      }
+
+      playSfx('march');
+      updateHUD();
+      renderCityPanel();
+    }
+
+    function runAITurns() {
+      const humanIds = gameState.spectatorMode ? [] : [gameState.p1Country, gameState.p2Country].filter(Boolean);
+      const isNovariaPeaceful = gameState.scenario === 'novaria';
+      const catalogKeys = Object.keys(getActiveCountriesCatalog());
+      const hasUnclaimedNeutral = gameState.cities.some(c => c.owner === 'neutral');
+
+      catalogKeys.forEach(aiId => {
+        if (humanIds.includes(aiId)) return;
+        const ai = gameState.countries[aiId];
+        const aiCities = gameState.cities.filter(c => c.owner === aiId);
+        if (aiCities.length === 0) return;
+
+        const activeEnemies = catalogKeys.filter(otherId => otherId !== aiId && isAtWar(aiId, otherId));
+        const inWar = activeEnemies.length > 0;
+
+        // В сценарии ВМВ ИИ может сам начать войну с приграничным соседом
+        if (!isNovariaPeaceful && !inWar && ai.polPower >= 15 && Math.random() < 0.16) {
+          const borderEnemies = new Set();
+          aiCities.forEach(c => {
+            getNeighborIds(c.id).forEach(nbId => {
+              const nb = gameState.cities.find(x => x.id === nbId);
+              if (nb && nb.owner !== aiId && nb.owner !== 'neutral') {
+                borderEnemies.add(nb.owner);
+              }
+            });
+          });
+          const candidates = Array.from(borderEnemies);
+          if (candidates.length > 0) {
+            const targetEnemy = candidates[Math.floor(Math.random() * candidates.length)];
+            declareWar(aiId, targetEnemy, 15, false);
+          }
+        }
+
+        const currentEnemies = catalogKeys.filter(otherId => otherId !== aiId && isAtWar(aiId, otherId));
+        const isFighting = currentEnemies.length > 0;
+
+        // 1. Выбор фокуса ИИ
+        if (!ai.activeFocus && ai.polPower >= 25) {
+          let available = FOCUS_TREE.filter(f => !ai.completedFocuses.includes(f.id) && ai.polPower >= f.costPP);
+          if (isFighting) {
+            const milFocuses = available.filter(f => f.id === 'mil_doctrine' || f.id === 'air_supremacy' || f.id === 'fort_line');
+            if (milFocuses.length > 0) available = milFocuses;
+          }
+          if (available.length > 0) {
+            const pick = available[Math.floor(Math.random() * available.length)];
+            ai.polPower -= pick.costPP;
+            ai.activeFocus = { id: pick.id, progress: 0 };
+          }
+        }
+
+        // Прифронтовые и тыловые города ИИ
+        const frontlineCities = aiCities.filter(c =>
+          getNeighborIds(c.id).some(nbId => {
+            const nb = gameState.cities.find(x => x.id === nbId);
+            return nb && nb.owner !== aiId && (isAtWar(aiId, nb.owner) || (nb.owner === 'neutral' && (!isNovariaPeaceful || gameState.capitulated)));
+          })
+        );
+        const rearCities = aiCities.filter(c => !frontlineCities.includes(c));
+
+        // 2. Экономика, строительство и мобилизация
+        if (isFighting) {
+          const recruitPool = frontlineCities.length > 0 ? frontlineCities : aiCities;
+          let budgetSteps = 2;
+          while (budgetSteps > 0 && ai.money >= 120) {
+            budgetSteps--;
+            const hub = recruitPool[Math.floor(Math.random() * recruitPool.length)];
+            const roll = Math.random();
+
+            if (roll < 0.42 && ai.money >= 260 && ai.manpower >= 4) {
+              ai.money -= 260;
+              ai.manpower -= 4;
+              hub.tanks += 1;
+            } else if (roll < 0.65 && ai.money >= 240 && ai.manpower >= 3 && hub.planes < hub.airfield * 2) {
+              ai.money -= 240;
+              ai.manpower -= 3;
+              hub.planes += 1;
+            } else if (roll < 0.85 && ai.money >= 120 && ai.manpower >= 5) {
+              ai.money -= 120;
+              ai.manpower -= 5;
+              hub.infantry += 1;
+            } else if (ai.money >= 200 && hub.milFactories < 5) {
+              ai.money -= 200;
+              hub.milFactories += 1;
+            } else if (ai.money >= 170 && hub.airfield < 3) {
+              ai.money -= 170;
+              hub.airfield += 1;
+            } else if (ai.money >= 140 && hub.forts < 4) {
+              ai.money -= 140;
+              hub.forts += 1;
+            } else {
+              break;
+            }
+          }
+
+          // Стягивание резервов из тыла на фронт
+          if (frontlineCities.length > 0) {
+            rearCities.forEach(rear => {
+              if (rear.movedThisTurn || (rear.infantry + rear.tanks) <= 2) return;
+              const stepToFront = getNeighborIds(rear.id)
+                .map(id => gameState.cities.find(c => c.id === id))
+                .find(nb => nb && nb.owner === aiId && frontlineCities.includes(nb));
+              if (stepToFront) {
+                const moveInf = Math.max(0, rear.infantry - 1);
+                const moveTanks = rear.tanks;
+                if (moveInf + moveTanks > 0) {
+                  rear.infantry -= moveInf;
+                  rear.tanks -= moveTanks;
+                  stepToFront.infantry += moveInf;
+                  stepToFront.tanks += moveTanks;
+                  rear.movedThisTurn = true;
+                  spawnVisualEffect('march', rear, stepToFront, ai.color);
+                }
+              }
+            });
+          }
+
+          // Авианалёты ИИ по вражеским городам
+          aiCities.forEach(airBase => {
+            if (airBase.planes <= 0 || airBase.airUsedThisTurn) return;
+            const targets = getAirRangeCities(airBase).filter(t => t.owner !== aiId && isAtWar(aiId, t.owner));
+            if (targets.length === 0) return;
+
+            const victim = targets[Math.floor(Math.random() * targets.length)];
+            airBase.airUsedThisTurn = true;
+            let dmgText = '';
+            if (victim.milFactories > 0 && Math.random() < 0.55) {
+              victim.milFactories -= 1;
+              dmgText = 'уничтожен 1 военный завод';
+            } else if (victim.civFactories > 0) {
+              victim.civFactories -= 1;
+              dmgText = 'разрушен 1 гражданский завод';
+            } else if (victim.forts > 0) {
+              victim.forts -= 1;
+              dmgText = 'повреждены укрепления';
+            } else if (victim.infantry > 1) {
+              victim.infantry -= 1;
+              dmgText = 'подавлена 1 пехотная дивизия';
+            } else {
+              dmgText = 'нанесён удар по инфраструктуре';
+            }
+            spawnVisualEffect('bomb', airBase, victim, '#f43f5e');
+            if (humanIds.includes(victim.owner)) {
+              addLog(`💣 Вражеский авианалёт! ВВС державы ${ai.name} атаковали ваш город ${victim.name}: ${dmgText}!`, 'combat');
+            }
+          });
+        } else if (isNovariaPeaceful) {
+          // Мирный режим в Новарии: ИИ строит заводы, метро и базовый гарнизон, сам войны не начинает
+          const targetCity = aiCities[Math.floor(Math.random() * aiCities.length)];
+          if (ai.money >= 180 && targetCity.civFactories < 5 && Math.random() < 0.55) {
+            ai.money -= 180;
+            targetCity.civFactories += 1;
+          } else if (ai.money >= 150 && (targetCity.metro || 0) < targetCity.civFactories && Math.random() < 0.5) {
+            ai.money -= 150;
+            targetCity.metro = (targetCity.metro || 0) + 1;
+          } else if (ai.money >= 140 && ai.manpower >= 5 && Math.random() < 0.35) {
+            ai.money -= 120;
+            ai.manpower -= 5;
+            targetCity.infantry += 1;
+          }
+        } else {
+          // Подготовка к войне в ВМВ
+          const targetCity = aiCities[Math.floor(Math.random() * aiCities.length)];
+          if (ai.money >= 260 && ai.manpower >= 5 && Math.random() < 0.65) {
+            if (ai.money >= 280 && Math.random() < 0.45) {
+              ai.money -= 260;
+              ai.manpower -= 4;
+              targetCity.tanks += 1;
+            } else {
+              ai.money -= 120;
+              ai.manpower -= 5;
+              targetCity.infantry += 1;
+            }
+          } else if (ai.money >= 190 && targetCity.civFactories < 4) {
+            ai.money -= 180;
+            targetCity.civFactories += 1;
+          }
+        }
+
+        // 3. Наступательные операции ИИ против врагов в войне (и ничейных земель после капитуляции или в ВМВ)
+        for (const src of aiCities) {
+          if (src.movedThisTurn || (src.infantry + src.tanks) <= 1) continue;
+          const neighbors = getNeighborIds(src.id)
+            .map(id => gameState.cities.find(c => c.id === id))
+            .filter(nb => {
+              if (!nb || nb.owner === aiId) return false;
+              if (isAtWar(aiId, nb.owner)) return true;
+              if (nb.owner === 'neutral') {
+                return !isNovariaPeaceful || (gameState.capitulated && hasUnclaimedNeutral);
+              }
+              return false;
+            });
+
+          neighbors.sort((a, b) => getCityDefenseStrength(a) - getCityDefenseStrength(b));
+
+          for (const nb of neighbors) {
+            const myAtk = getCityAttackStrength(src);
+            const enDef = getCityDefenseStrength(nb);
+            const threshold = (isAtWar(aiId, nb.owner) || (isNovariaPeaceful && nb.owner === 'neutral')) ? 1.0 : 1.15;
+            if (myAtk >= enDef * threshold) {
+              const isAttackingHuman = humanIds.includes(nb.owner);
+              attackCity(src.id, nb.id, !isAttackingHuman);
+              break;
+            }
+          }
+        }
+      });
+    }
+
+    function toggleAutoPlay() {
+      const btn = document.getElementById('autoPlayBtn');
+      if (autoPlayInterval) {
+        clearInterval(autoPlayInterval);
+        autoPlayInterval = null;
+        btn.textContent = '▶️';
+        btn.classList.remove('bg-emerald-600', 'text-white');
+      } else {
+        btn.textContent = '⏸️';
+        btn.classList.add('bg-emerald-600', 'text-white');
+        autoPlayInterval = setInterval(() => {
+          if (document.getElementById('combatModal').classList.contains('hidden') &&
+              document.getElementById('focusModal').classList.contains('hidden') &&
+              document.getElementById('capitulationModal').classList.contains('hidden')) {
+            advanceTurn();
+          }
+        }, 3000);
+      }
+    }
+
+    // ==================== ЖУРНАЛ СОБЫТИЙ ====================
+    function addLog(text, type = 'info') {
+      const log = document.getElementById('eventLog');
+      if (!log) return;
+      const entry = document.createElement('div');
+      const colors = {
+        gold: 'text-amber-300 border-l-2 border-amber-400 pl-2',
+        combat: 'text-rose-300 border-l-2 border-rose-500 pl-2',
+        warn: 'text-orange-300 border-l-2 border-orange-400 pl-2',
+        info: 'text-slate-300 border-l-2 border-slate-600 pl-2'
+      };
+      entry.className = colors[type] || colors.info;
+      const turnTag = gameState ? `<span class="font-mono-num text-[10px] text-slate-500 mr-1">[Х${gameState.turn}]</span>` : '';
+      entry.innerHTML = `${turnTag}${text}`;
+      log.prepend(entry);
+    }
+
+    function clearEventLog() {
+      const log = document.getElementById('eventLog');
+      if (log) log.innerHTML = '';
+    }
+
+    // ==================== ОТРИСОВКА КАРТЫ ЕВРОПЫ (CANVAS) ====================
+    function resizeCanvas() {
+      if (!canvas || !canvas.parentElement) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = Math.max(300, rect.width);
+      canvas.height = Math.max(300, rect.height);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    function centerOnCountry(countryId) {
+      if (!gameState) return;
+      const owned = gameState.cities.filter(c => c.owner === countryId);
+      if (owned.length === 0) return;
+      const avgX = owned.reduce((s, c) => s + c.x, 0) / owned.length;
+      const avgY = owned.reduce((s, c) => s + c.y, 0) / owned.length;
+      camera.zoom = Math.max(0.75, Math.min(1.3, canvas.width / 980));
+      camera.x = canvas.width / 2 - avgX * camera.zoom;
+      camera.y = canvas.height / 2 - avgY * camera.zoom;
+    }
+
+    function resetCamera() {
+      if (gameState) centerOnCountry(gameState.activeCountry);
+    }
+
+    function zoomMap(factor, centerX = canvas.width / 2, centerY = canvas.height / 2) {
+      const newZoom = Math.max(0.5, Math.min(2.5, camera.zoom * factor));
+      const worldX = (centerX - camera.x) / camera.zoom;
+      const worldY = (centerY - camera.y) / camera.zoom;
+      camera.zoom = newZoom;
+      camera.x = centerX - worldX * camera.zoom;
+      camera.y = centerY - worldY * camera.zoom;
+    }
+
+    function spawnVisualEffect(type, fromCity, toCity, color) {
+      visualEffects.push({
+        type,
+        x1: fromCity.x,
+        y1: fromCity.y,
+        x2: toCity.x,
+        y2: toCity.y,
+        color,
+        progress: 0
+      });
+    }
+
+    function drawEuropeTerrain() {
+      ctx.save();
+      ctx.fillStyle = '#131c2b';
+      ctx.strokeStyle = '#263449';
+      ctx.lineWidth = 3;
+
+      // Континентальная Европа
+      ctx.beginPath();
+      ctx.moveTo(110, 660);
+      ctx.lineTo(130, 540);
+      ctx.lineTo(245, 465);
+      ctx.lineTo(310, 395);
+      ctx.lineTo(425, 290);
+      ctx.lineTo(485, 270);
+      ctx.lineTo(545, 315);
+      ctx.lineTo(665, 275);
+      ctx.lineTo(760, 230);
+      ctx.lineTo(995, 215);
+      ctx.lineTo(1030, 540);
+      ctx.lineTo(860, 535);
+      ctx.lineTo(780, 565);
+      ctx.lineTo(680, 625);
+      ctx.lineTo(575, 675);
+      ctx.lineTo(525, 650);
+      ctx.lineTo(495, 675);
+      ctx.lineTo(445, 580);
+      ctx.lineTo(370, 550);
+      ctx.lineTo(280, 595);
+      ctx.lineTo(205, 680);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Великобритания
+      ctx.beginPath();
+      ctx.moveTo(205, 370);
+      ctx.lineTo(215, 240);
+      ctx.lineTo(265, 230);
+      ctx.lineTo(285, 355);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Ирландия
+      ctx.beginPath();
+      ctx.moveTo(155, 330);
+      ctx.lineTo(165, 275);
+      ctx.lineTo(195, 280);
+      ctx.lineTo(190, 335);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Скандинавия
+      ctx.beginPath();
+      ctx.moveTo(435, 220);
+      ctx.lineTo(490, 120);
+      ctx.lineTo(620, 120);
+      ctx.lineTo(600, 235);
+      ctx.lineTo(510, 245);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Координатная сетка
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.05)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx <= 1200; gx += 60) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, 800);
+        ctx.stroke();
+      }
+      for (let gy = 0; gy <= 800; gy += 60) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(1200, gy);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function renderLoop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#090e17';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (!gameState) {
+        requestAnimationFrame(renderLoop);
+        return;
+      }
+
+      ctx.save();
+      ctx.translate(camera.x, camera.y);
+      ctx.scale(camera.zoom, camera.zoom);
+
+      drawEuropeTerrain();
+
+      // 1. Зоны влияния вокруг городов
+      gameState.cities.forEach(city => {
+        const owner = gameState.countries[city.owner];
+        const grad = ctx.createRadialGradient(city.x, city.y, 8, city.x, city.y, 72);
+        grad.addColorStop(0, owner.color + '44');
+        grad.addColorStop(1, owner.color + '00');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(city.x, city.y, 72, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 2. Дороги и линии снабжения
+      getActiveConnections().forEach(([idA, idB]) => {
+        const cityA = gameState.cities.find(c => c.id === idA);
+        const cityB = gameState.cities.find(c => c.id === idB);
+        if (!cityA || !cityB) return;
+
+        const isFrontline = cityA.owner !== cityB.owner;
+        const isSelectedEdge = selectedCityId && (cityA.id === selectedCityId || cityB.id === selectedCityId);
+
+        ctx.beginPath();
+        ctx.moveTo(cityA.x, cityA.y);
+        ctx.lineTo(cityB.x, cityB.y);
+
+        if (isSelectedEdge) {
+          ctx.strokeStyle = isFrontline ? '#f43f5e' : '#fbbf24';
+          ctx.lineWidth = 3;
+          ctx.setLineDash(isFrontline ? [6, 4] : []);
+        } else if (isFrontline) {
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([4, 4]);
+        } else {
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([]);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      });
+
+      // 3. Радиус авиации
+      if (selectedCityId) {
+        const selCity = gameState.cities.find(c => c.id === selectedCityId);
+        if (selCity && selCity.owner === gameState.activeCountry && selCity.planes > 0) {
+          const maxDist = 175 + selCity.airfield * 85;
+          ctx.beginPath();
+          ctx.arc(selCity.x, selCity.y, maxDist, 0, Math.PI * 2);
+          ctx.strokeStyle = airMissionMode ? 'rgba(244, 63, 94, 0.78)' : 'rgba(56, 189, 248, 0.3)';
+          ctx.lineWidth = airMissionMode ? 2.2 : 1.2;
+          ctx.setLineDash([6, 6]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+
+      // 4. Визуальные эффекты
+      for (let i = visualEffects.length - 1; i >= 0; i--) {
+        const ef = visualEffects[i];
+        ef.progress += 0.025;
+        if (ef.progress >= 1) {
+          visualEffects.splice(i, 1);
+          continue;
+        }
+        const curX = ef.x1 + (ef.x2 - ef.x1) * ef.progress;
+        const curY = ef.y1 + (ef.y2 - ef.y1) * ef.progress;
+
+        ctx.beginPath();
+        ctx.moveTo(ef.x1, ef.y1);
+        ctx.lineTo(curX, curY);
+        ctx.strokeStyle = ef.color;
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(curX, curY, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+      }
+
+      // 5. Города, значки метро и гарнизоны
+      gameState.cities.forEach(city => {
+        const owner = gameState.countries[city.owner];
+        const isSelected = city.id === selectedCityId;
+        const radius = city.isCapital ? 13 : 10;
+
+        if (isSelected) {
+          ctx.beginPath();
+          ctx.arc(city.x, city.y, radius + 7, 0, Math.PI * 2);
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+
+        if (city.airSupportBuff) {
+          ctx.beginPath();
+          ctx.arc(city.x, city.y, radius + 4, 0, Math.PI * 2);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        ctx.beginPath();
+        ctx.arc(city.x, city.y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = owner.color;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = city.isCapital ? '#fde047' : '#f8fafc';
+        ctx.stroke();
+
+        if (city.isCapital) {
+          ctx.fillStyle = '#fef08a';
+          ctx.font = 'bold 11px Inter';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('★', city.x, city.y + 0.5);
+        }
+
+        // Название города
+        ctx.font = city.isCapital ? '700 12px Inter' : '600 11px Inter';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#090e17';
+        ctx.fillText(city.name, city.x + 1, city.y - radius - 6);
+        ctx.fillStyle = isSelected ? '#fde047' : '#f1f5f9';
+        ctx.fillText(city.name, city.x, city.y - radius - 7);
+
+        // Индикатор метро на карте (только в Новарии при >= 1 ветке)
+        if (gameState.scenario === 'novaria' && (city.metro || 0) > 0) {
+          const mx = city.x + radius + 9;
+          const my = city.y - 4;
+          ctx.beginPath();
+          ctx.arc(mx, my, 8.5, 0, Math.PI * 2);
+          ctx.fillStyle = (city.metro <= city.civFactories) ? '#0284c7' : '#e11d48';
+          ctx.fill();
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = '#f8fafc';
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '800 8.5px JetBrains Mono';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`M${city.metro}`, mx, my + 0.5);
+        }
+
+        // Плашка гарнизона под городом
+        const badgeW = 54;
+        const badgeH = 16;
+        const bx = city.x - badgeW / 2;
+        const by = city.y + radius + 5;
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.strokeStyle = owner.color;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(bx, by, badgeW, badgeH, 4);
+        } else {
+          ctx.rect(bx, by, badgeW, badgeH);
+        }
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 9.5px JetBrains Mono';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const unitText = `${city.infantry}п ${city.tanks}т ${city.planes > 0 ? city.planes + 'а' : ''}`.trim();
+        ctx.fillText(unitText, city.x, by + badgeH / 2 + 0.5);
+      });
+
+      ctx.restore();
+      requestAnimationFrame(renderLoop);
+    }
+
+    // ==================== ВЗАИМОДЕЙСТВИЕ С КАРТОЙ (МЫШЬ И ТАЧ) ====================
+    function screenToWorld(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+      return {
+        x: (sx - camera.x) / camera.zoom,
+        y: (sy - camera.y) / camera.zoom
+      };
+    }
+
+    function handleMapClick(clientX, clientY) {
+      if (!gameState) return;
+      const world = screenToWorld(clientX, clientY);
+      const clickedCity = gameState.cities.find(c => Math.hypot(c.x - world.x, c.y - world.y) <= 24);
+
+      if (clickedCity) {
+        if (airMissionMode) {
+          executeAirMission(clickedCity);
+          return;
+        }
+        playSfx('click');
+        selectedCityId = clickedCity.id;
+        renderCityPanel();
+      }
+    }
+
+    canvas.addEventListener('mousedown', e => {
+      isDragging = true;
+      hasMovedDuringDrag = false;
+      dragStart = { x: e.clientX - camera.x, y: e.clientY - camera.y };
+    });
+
+    window.addEventListener('mousemove', e => {
+      if (!isDragging) return;
+      const dx = e.clientX - dragStart.x;
+      const dy = e.clientY - dragStart.y;
+      if (Math.hypot(dx - camera.x, dy - camera.y) > 4) {
+        hasMovedDuringDrag = true;
+      }
+      camera.x = dx;
+      camera.y = dy;
+    });
+
+    window.addEventListener('mouseup', e => {
+      if (isDragging && !hasMovedDuringDrag && e.target === canvas) {
+        handleMapClick(e.clientX, e.clientY);
+      }
+      isDragging = false;
+    });
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      zoomMap(factor, e.clientX - rect.left, e.clientY - rect.top);
+    }, { passive: false });
+
+    let touchStartPos = null;
+    canvas.addEventListener('touchstart', e => {
+      if (e.touches.length === 1) {
+        const t = e.touches[0];
+        isDragging = true;
+        hasMovedDuringDrag = false;
+        touchStartPos = { x: t.clientX, y: t.clientY };
+        dragStart = { x: t.clientX - camera.x, y: t.clientY - camera.y };
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', e => {
+      if (isDragging && e.touches.length === 1) {
+        const t = e.touches[0];
+        if (Math.hypot(t.clientX - touchStartPos.x, t.clientY - touchStartPos.y) > 6) {
+          hasMovedDuringDrag = true;
+        }
+        camera.x = t.clientX - dragStart.x;
+        camera.y = t.clientY - dragStart.y;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', () => {
+      if (isDragging && !hasMovedDuringDrag && touchStartPos) {
+        handleMapClick(touchStartPos.x, touchStartPos.y);
+      }
+      isDragging = false;
+      touchStartPos = null;
+    });
+
+    // ==================== ГАРАНТИРОВАННЫЙ СТАРТ ПРИЛОЖЕНИЯ ====================
+    function initApp() {
+      renderSetupScreen();
+      resizeCanvas();
+      renderLoop();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
